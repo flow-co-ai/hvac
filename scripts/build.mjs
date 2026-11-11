@@ -56,6 +56,22 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '### GHL source values → channel', '', '| Source value | Contacts |', '|---|---|',
     ...a.rawSources.map(([k, v]) => `| ${String(k).replace(/\|/g, '/')} | ${v} |`),
   ];
+  // Revenue by channel since marketing start (totals only, no names)
+  const startIdx = Math.max(0, data.days.findIndex((d) => d >= data.marketingStart));
+  const sumFrom = (arr) => (arr || []).slice(startIdx).reduce((x, y) => x + y, 0);
+  const usd = (v) => `$${Math.round(v).toLocaleString()}`;
+  const allRev = sumFrom(data.daily.rev.total);
+  const lsaSpendSince = Object.entries(data.lsa || {}).filter(([m]) => m >= data.marketingStart.slice(0, 7)).reduce((x, [, v]) => x + (typeof v === 'number' ? v : (v?.spend || 0)), 0);
+  const chRows = data.sources.map((ch) => {
+    const rev = sumFrom(data.daily.revBy[ch]), cust = sumFrom(data.daily.newBy[ch]);
+    const sp = ch === 'LSA' ? lsaSpendSince : data.daily.spend[ch] ? sumFrom(data.daily.spend[ch]) : null;
+    const roas = sp ? `${(rev / sp).toFixed(1)}x` : '–';
+    return `| ${ch} | ${cust} | ${usd(rev)} | ${allRev ? ((rev / allRev) * 100).toFixed(1) + '%' : '–'} | ${sp != null ? usd(sp) : '–'} | ${roas} |`;
+  });
+  lines.push('', `### Revenue by channel since ${data.marketingStart} (completed HCP jobs)`, '',
+    '| Channel | New customers | Revenue | Share | Spend | ROAS |', '|---|---|---|---|---|---|',
+    ...chRows, `| **All completed jobs** |  | **${usd(allRev)}** | 100% |  |  |`, '',
+    'Google Ads = Search only (LSA campaigns are split out). Revenue counts every completed job from customers credited to that channel. Spend is media only.');
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
 const out = path.join(ROOT, 'public');
