@@ -43,7 +43,9 @@ export async function pullHCP() {
   const estimates = (await firstThatWorks('Housecall Pro estimates', [() => hcpAll('estimates', 'estimates')])) || [];
   // full customer records: job payloads can carry a trimmed customer without phones or email
   const customers = (await firstThatWorks('Housecall Pro customers', [() => hcpAll('customers', 'customers')])) || [];
-  return { jobs, estimates, customers };
+  // HCP leads (Job inbox / pipeline): where a person came in before any job or estimate
+  const leads = (await firstThatWorks('Housecall Pro leads', [() => hcpAll('leads', 'leads')])) || [];
+  return { jobs, estimates, customers, leads };
 }
 export async function checkHCP() {
   const r = await hcpGet('/jobs?page=1&page_size=1');
@@ -136,6 +138,8 @@ export async function pullGHL(today) {
     return out;
   }])) || [];
   const pipelines = (await firstThatWorks('GoHighLevel pipelines', [async () => (await ghl(`/opportunities/pipelines?locationId=${loc}`)).pipelines || []])) || [];
+  // GoHighLevel is history only now: contacts, pipelines and opportunities. Calls and texts are not read.
+  if (!config.ghl.read_messages) return { contacts, opportunities, pipelines, conversations: [], messages: [], locationId: loc };
   const since = addDays(today, -config.ghl.message_window_days);
   const conversations = (await firstThatWorks('GoHighLevel conversations', [() => ghlConversations(loc, addDays(today, -400))])) || [];
   const recent = conversations.filter((c) => localDay(c.lastMessageDate) >= since);

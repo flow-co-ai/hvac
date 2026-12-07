@@ -19,7 +19,9 @@
     "version": "2021-07-28",
     "app_base": "https://app.gohighlevel.com",
     "message_window_days": 90,
-    "automated_sources": "workflow|campaign|bulk|automation|api"
+    "automated_sources": "workflow|campaign|bulk|automation|api",
+    "history_until": "2026-12-07",
+    "_note": "GoHighLevel is no longer a live source. Contacts up to history_until are read only to give older customers the call or form source GHL recorded when HCP has none. Remove history_until (and the GHL secrets) to stop reading GHL entirely; the texting-campaign panel then disappears."
   },
   "windsor": {
     "google_ads": "573-729-0129",
@@ -223,6 +225,18 @@
     "Test": "exclude",
     "Tester": "exclude",
     "Test Lead": "exclude",
-    "HVAC Phone Intake": null
-  }
+    "HVAC Phone Intake": null,
+    "Google Local Services Ads": "LSA",
+    "Google Local Service Ads": "LSA",
+    "Online Booking": "Website",
+    "Online booking": "Website",
+    "Book Online": "Website",
+    "Housecall Pro Marketplace": "Other sources",
+    "Angi Leads": "Other sources",
+    "Facebook Ads Lead": "Meta",
+    "Google Ads Lead": "Google Ads",
+    "Phone": null,
+    "Call": null
+  },
+  "hcp_import_threshold": 40
 }

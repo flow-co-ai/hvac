@@ -14,10 +14,10 @@ export function makeFixture(today) {
   const jobs = [], contacts = [], conversations = [], messages = [], estimates = [];
   const customers = [];
   let n = 0;
-  const newCustomer = (day) => {
+  const newCustomer = (day, lead_source = null) => {
     n++;
     const c = { id: `cus_${n}`, first_name: FN[n % FN.length], last_name: LN[(n * 7) % LN.length], mobile_number: `70855${String(10000 + n).slice(-5)}`, email: `fake${n}@example.test` };
-    customers.push({ ...c, since: day });
+    customers.push({ ...c, since: day, created_at: iso(day), lead_source });
     return c;
   };
   for (let i = 0; i < 60; i++) newCustomer(config.history_start);
@@ -28,14 +28,18 @@ export function makeFixture(today) {
     ['Other', 'Property management work order', 180, 600],
   ];
   const srcs = ['Google Ads Call', 'Google LSA Call', 'Facebook', 'HVAC Form for Websites', '', 'GBP', 'Housecall Pro', 'Meta Ads Call', 'HVAC Phone Intake'];
-  const metaForms = [];
+  const metaForms = []; const hcpLeads = [];
   for (const d of days) {
     const k = season(d);
     // new leads in GHL
     const leads = Math.round(rnd() * 3 * k);
     for (let i = 0; i < leads; i++) {
       const src = pick(srcs);
-      const c = newCustomer(d);
+      // HCP lead source as the office would enter it; often blank before December, when GHL still tracked calls
+      const HCPSRC = { 'Google Ads Call': 'Google Ads', 'Google LSA Call': 'Google LSA', Facebook: 'Facebook', 'Meta Ads Call': 'Facebook', 'HVAC Form for Websites': 'Website', GBP: 'Google My Business', 'HVAC Phone Intake': pick(['Referral', 'Yelpish', 'Repeat Customer']) };
+      const hs = (d >= '2026-12-01' || rnd() < 0.4) ? (HCPSRC[src] || null) : null;
+      const c = newCustomer(d, hs);
+      if (rnd() < 0.3) hcpLeads.push({ id: 'lead_' + c.id, customer: { id: c.id }, created_at: iso(d), lead_source: hs });
       const attributionSource = src === 'HVAC Form for Websites' && rnd() < 0.5 ? { medium: 'form', gclid: 'Cj0fake' } : src === 'HVAC Form for Websites' ? { medium: 'form' } : {};
       contacts.push({ id: `ct_${c.id}`, firstName: c.first_name, lastName: c.last_name, dateAdded: iso(d), phone: '+1' + c.mobile_number, email: c.email, source: src, attributionSource, tags: ['tune up campaign', ...(src === 'Housecall Pro' ? ['hcp-synced'] : [])] });
       if (src === 'Facebook' && rnd() < 0.8) metaForms.push({ id: 'f' + c.id, created_time: iso(d), campaign: 'Instant Form', ad_name: 'Furnace Ads-2', form_name: 'Furnace Form', phone_number: c.mobile_number });
@@ -89,7 +93,7 @@ export function makeFixture(today) {
   const opportunities = [];
   for (let i = 0; i < 80; i++) { const c = pick(customers.slice(0, 200)); opportunities.push({ id: 'op' + i, pipelineId: 'pl1', pipelineStageId: pick(['s1', 's2', 's3']), contactId: 'ctx' + i, createdAt: iso(addDays(today, -Math.floor(rnd() * 20))) }); contacts.push({ id: 'ctx' + i, firstName: c.first_name, lastName: c.last_name, phone: '+1' + c.mobile_number, dateAdded: iso('2025-01-05'), source: 'csv_import', tags: ['existing-customer', 'tune up campaign'] }); }
   contacts.push({ id: 'ct_leak', firstName: 'someone@example.test', dateAdded: iso(today), source: 'Call from 708-555-1212' });
-  return { hcp: { jobs, estimates, customers: customers.map((c) => ({ id: c.id, first_name: c.first_name || 'Pat', last_name: c.last_name || 'Lee', mobile_number: c.mobile_number, email: c.email, lead_source: null })) }, ghl: { contacts, conversations, messages, opportunities, pipelines, locationId: 'FAKELOCATION' }, win: { gads, meta, metaTotal, gbp, reviews, totals, sc, sites, metaForms }, lsa };
+  return { hcp: { jobs, estimates, customers: customers.map((c) => ({ id: c.id, first_name: c.first_name || 'Pat', last_name: c.last_name || 'Lee', mobile_number: c.mobile_number, email: c.email, created_at: c.created_at, lead_source: c.lead_source || null })), leads: hcpLeads }, ghl: { contacts, conversations, messages, opportunities, pipelines, locationId: 'FAKELOCATION' }, win: { gads, meta, metaTotal, gbp, reviews, totals, sc, sites, metaForms }, lsa };
 }
 const daysAgo = (d, today) => Math.round((new Date(today) - new Date(d)) / 864e5);
 let jn = 0;

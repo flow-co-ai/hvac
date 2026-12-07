@@ -18,9 +18,14 @@ if (process.env.FIXTURE) {
 } else {
   const { pullHCP, pullGHL, pullWindsor, sourceNotes } = await import('./sources.mjs');
   console.log('Pulling Housecall Pro…'); const hcp = await pullHCP();
-  console.log(`  ${hcp.jobs.length} jobs, ${hcp.estimates.length} estimates`);
-  console.log('Pulling GoHighLevel…'); const ghl = await pullGHL(today);
-  console.log(`  ${ghl.contacts.length} contacts, ${ghl.conversations.length} conversations, ${ghl.messages.length} messages`);
+  console.log(`  ${hcp.jobs.length} jobs, ${hcp.estimates.length} estimates, ${hcp.customers.length} customers, ${hcp.leads.length} leads`);
+  // GoHighLevel: history only (older call and form sources, the texting campaign). Skipped when switched off.
+  let ghl = {};
+  if (config.ghl.history_until && process.env.GHL_TOKEN) {
+    console.log('Pulling GoHighLevel history…');
+    try { ghl = await pullGHL(today); console.log(`  ${ghl.contacts.length} contacts`); }
+    catch (e) { sourceNotes.push(`GoHighLevel history unavailable (${e.message.slice(0, 120)}); older customers without an HCP source show as not captured.`); }
+  }
   console.log('Pulling Windsor…'); const win = await pullWindsor(config.history_start, today);
   raw = { hcp, ghl, win }; notes = sourceNotes;
 }
