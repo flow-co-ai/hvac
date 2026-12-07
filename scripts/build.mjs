@@ -21,7 +21,7 @@ if (process.env.FIXTURE) {
   console.log(`  ${hcp.jobs.length} jobs, ${hcp.estimates.length} estimates, ${hcp.customers.length} customers, ${hcp.leads.length} leads`);
   // GoHighLevel: history only (older call and form sources, the texting campaign). Skipped when switched off.
   let ghl = {};
-  if (config.ghl.history_until && process.env.GHL_TOKEN) {
+  if ((config.ghl.history_until || config.ghl.count_calls) && process.env.GHL_TOKEN) {
     console.log('Pulling GoHighLevel history…');
     try { ghl = await pullGHL(today); console.log(`  ${ghl.contacts.length} contacts`); }
     catch (e) { sourceNotes.push(`GoHighLevel history unavailable (${e.message.slice(0, 120)}); older customers without an HCP source show as not captured.`); }

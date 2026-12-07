@@ -785,14 +785,17 @@ const LISTS = {
     const L = D.lists.leads.filter((x) => x.ch === arg && inR(x.d, rg)).map((x) => ({ ...x, kind: 'lead' }));
     const C = D.lists.credited.filter((x) => x.src === arg && inR(x.first, rg)).map((x) => ({ ...x, kind: 'cust' }));
     const F = arg === 'Meta' ? (D.lists.metaForms || []).filter((x) => inR(x.d, rg)).map((x) => ({ ...x, kind: 'form' })) : [];
+    const T = (D.lists.trackedCalls || []).filter((x) => x.ch === arg && inR(x.d, rg)).map((x) => ({ ...x, kind2: x.kind, kind: 'call' }));
+    const basis = [...new Set(rg.months.map((m) => D.leadBasis?.[arg]?.[m]).filter(Boolean))];
     const pl = D.daily.platformLeads?.[arg] ? S(D.daily.platformLeads[arg], rg) : null;
     const fIn = F.filter((x) => x.inHcp).length;
     const parts = [];
-    if (pl != null) parts.push(`${arg} reported ${fmtN(pl)} ${pl === 1 ? 'lead' : 'leads'}${arg === 'Meta' ? ` (${fmtN(F.length)} form fills, listed first, ${fmtN(fIn)} of them found in Housecall Pro; the rest are calls, and Meta doesn't share who called)` : ` (${arg === 'LSA' ? 'Google' : 'Google Ads'} doesn't share who called or wrote)`}.`);
+    if (pl != null) parts.push(`${arg} reported ${fmtN(pl)} ${pl === 1 ? 'lead' : 'leads'}${arg === 'Meta' ? ` (${fmtN(F.length)} form fills, listed first, ${fmtN(fIn)} of them found in Housecall Pro; the rest are calls, and Meta doesn't share who called)` : basis.length ? ` (counted from ${basis.join(' and ')}${T.length ? `; ${fmtN(T.length)} tracked ${T.length === 1 ? 'call or form is' : 'calls and forms are'} listed first, ${fmtN(T.filter((x) => x.inHcp).length)} of them found in Housecall Pro` : ''})` : ''}.`);
     parts.push(`In Housecall Pro: ${fmtN(L.length)} ${L.length === 1 ? 'lead' : 'leads'} with this source, then ${fmtN(C.length)} new ${C.length === 1 ? 'customer' : 'customers'} whose first job was in this range.`);
     return { title: arg, sub: `${rg.label}. ${parts.join(' ')} Booked means a Housecall Pro job exists; it becomes a customer once a job is completed.`,
-      items: [...F, ...L, ...C], total: C.reduce((a, x) => a + x.rev, 0), unit: 'paid so far', count2: ['booked', L.filter((x) => x.b).length],
-      row: (x) => x.kind === 'form' ? `<div class="di"><div class="nm">${esc(x.n)}</div><div class="vl"><span class="tag">Meta form</span> <span class="tag ${x.inHcp ? 'ok' : 'warn'}">${x.inHcp ? 'In Housecall Pro' : 'Not in Housecall Pro'}</span></div><div class="mt">Filled in ${fmtDate(x.d)}. ${esc(x.form || 'Lead form')}${x.ad ? `, ad: ${esc(x.ad)}` : ''}.</div>${links(x.h, null)}</div>`
+      items: [...F, ...T, ...L, ...C], total: C.reduce((a, x) => a + x.rev, 0), unit: 'paid so far', count2: ['booked', L.filter((x) => x.b).length],
+      row: (x) => x.kind === 'call' ? `<div class="di"><div class="nm">${esc(x.n)}</div><div class="vl"><span class="tag">${/form/i.test(x.kind2 || '') ? 'Website form' : 'Tracked call'}</span> <span class="tag ${x.inHcp ? 'ok' : 'warn'}">${x.inHcp ? 'In Housecall Pro' : 'Not in Housecall Pro'}</span></div><div class="mt">${esc(x.kind2 || 'Tracked call')}, ${fmtDate(x.d)}.</div>${links(null, x.g, 'GHL contact')}</div>`
+        : x.kind === 'form' ? `<div class="di"><div class="nm">${esc(x.n)}</div><div class="vl"><span class="tag">Meta form</span> <span class="tag ${x.inHcp ? 'ok' : 'warn'}">${x.inHcp ? 'In Housecall Pro' : 'Not in Housecall Pro'}</span></div><div class="mt">Filled in ${fmtDate(x.d)}. ${esc(x.form || 'Lead form')}${x.ad ? `, ad: ${esc(x.ad)}` : ''}.</div>${links(x.h, null)}</div>`
         : x.kind === 'lead' ? LISTS.leads(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag">Lead</span> ') : LISTS.credited(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag ok">Customer</span> ') };
   },
   leads(arg, rg) {

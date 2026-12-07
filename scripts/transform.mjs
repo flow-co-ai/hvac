@@ -395,6 +395,61 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     // no rows at all means the feed lacks the field, not zero leads: fall back to the Housecall Pro count on the page
     if (!platformLeads[k].some(Boolean)) { delete platformLeads[k]; notes.push(`${k}: the ad platform reported no leads in Windsor, so the page shows Housecall Pro leads for it.`); }
   }
+  // ---- Billed months and tracked calls ----
+  // Google Ads: where the monthly statement is entered, scale that month's daily spend to what Google charged
+  // (Windsor reports cost before over-delivery credits).
+  const billed = lsaSpend.google_ads || {};
+  for (const [m, amt] of Object.entries(billed)) {
+    const ix = days.map((d, i) => (month(d) === m ? i : -1)).filter((i) => i >= 0);
+    const tot = ix.reduce((a, i) => a + spend['Google Ads'][i], 0);
+    if (tot > 0) for (const i of ix) spend['Google Ads'][i] *= amt / tot;
+    else if (ix.length) for (const i of ix) spend['Google Ads'][i] = amt / ix.length;
+  }
+  // GoHighLevel still receives the tracking-line calls and website forms. Counted here, nothing else is taken from it.
+  const trackedCalls = [];
+  const callLeads = { 'Google Ads': zeros(), LSA: zeros() };
+  if (config.ghl?.count_calls && (ghl.contacts || []).length) {
+    const CS = Object.fromEntries(Object.entries(config.ghl.call_sources || {}).map(([k, v]) => [k.trim().toLowerCase(), v]));
+    const perMin = new Map(); for (const c of ghl.contacts) { const k = String(c.dateAdded || '').slice(0, 16); perMin.set(k, (perMin.get(k) || 0) + 1); }
+    const hk = new Set(); for (const p of people.values()) { p.keys.ph.forEach((x) => hk.add(x)); if (p.keys.em) hk.add(p.keys.em); }
+    for (const c of ghl.contacts) {
+      const d = localDay(c.dateAdded); if (!d || d < start) continue;
+      if ((perMin.get(String(c.dateAdded || '').slice(0, 16)) || 0) >= 10) continue; // bulk load, not a lead
+      const src = String(c.source || '').trim();
+      let ch = CS[src.toLowerCase()], kind = 'Tracked call';
+      if (!ch) {
+        const a = { ...(c.lastAttributionSource || {}), ...(c.attributionSource || {}) };
+        const paid = a.gclid || a.gbraid || a.wbraid || /^paid search$/i.test(a.sessionSource || '') || (/google/i.test(a.utmSource || '') && /cpc|ppc|paid/i.test(a.utmMedium || ''));
+        if (paid && (lookupValue(src)?.form || /form/i.test(a.medium || ''))) { ch = 'Google Ads'; kind = 'Website form from a paid search click'; }
+      }
+      if (!ch) continue;
+      put(callLeads[ch], d);
+      const ph = phone10(c.phone), em = email(c.email);
+      trackedCalls.push({ n: ghlName(c), d, ch, kind, inHcp: !!((ph && hk.has(ph)) || (em && hk.has(em))), g: gLink(c.id) });
+    }
+  }
+  // Leads per paid channel, month by month: the larger of the ad platform's count and the tracked calls and forms.
+  // LSA months with charged leads entered from the statement use those (what Google billed).
+  const leadBasis = {};
+  for (const ch of ['Google Ads', 'LSA']) {
+    const plat = platformLeads[ch] || zeros(), calls = callLeads[ch], out = zeros();
+    leadBasis[ch] = {};
+    for (const m of months) {
+      const ix = days.map((d, i) => (month(d) === m ? i : -1)).filter((i) => i >= 0);
+      const sum = (a) => ix.reduce((x, i) => x + a[i], 0);
+      const P = sum(plat), C = sum(calls);
+      let src = C > P ? calls : plat; leadBasis[ch][m] = C > P ? 'tracked calls and forms' : P ? 'ad platform' : null;
+      const charged = ch === 'LSA' ? lsaSpend.leads?.[m] : undefined;
+      if (charged != null) {
+        // place the charged count on the days calls came in, then spread any remainder
+        let left = charged; const shape = C >= P ? calls : plat;
+        for (const i of ix) { const v = Math.min(shape[i], left); out[i] = v; left -= v; }
+        for (let k = 0; left > 0 && ix.length; k++, left--) out[ix[(k * 7) % ix.length]]++;
+        leadBasis[ch][m] = 'charged leads (statement)';
+      } else for (const i of ix) out[i] = src[i];
+    }
+    if (out.some(Boolean)) platformLeads[ch] = out;
+  }
   const metaCamp = (win.meta || []).reduce((s, x) => s + num(x.spend), 0);
   const metaAll = (win.metaTotal || []).reduce((s, x) => s + num(x.spend), 0);
   if (metaAll && Math.abs(metaAll - metaCamp) / metaAll > 0.05) notes.push(`Meta campaign rows ($${metaCamp.toFixed(0)}) differ from account total ($${metaAll.toFixed(0)}); check campaign coverage.`);
@@ -550,7 +605,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     metaFormReach: { forms: metaFormReach.forms, reached: metaFormReach.reached },
     sources: SOURCES, marketingStart: start, trackingStart: trackStart, matching: match, checks,
     audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, v]) => { const r = lookupValue(k); return [k, v, r?.channel || (r?.form ? 'Website' : r?.skip ? 'ignored' : 'Not yet sorted')]; }), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
-    lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: lsaLeads, cohorts, custCohorts, attribution: how, listings, rankings,
+    lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: { ...lsaLeads, ...(lsaSpend.leads || {}) }, leadBasis, cohorts, custCohorts, attribution: how, listings, rankings,
     snapshot: {
       waiting, link: loc ? `${config.ghl.app_base}/v2/location/${loc}/conversations/conversations` : null,
       estimates: { open: estOpen, value: Math.round(estValue), aged: estAged }, needsScheduling: unsched.length, schedule,
@@ -560,7 +615,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     },
     techs, estStats, campaigns, sites, leadOutcomes, leadHeat, answering: config.answering_hours || [8, 20],
     lists: {
-      metaForms: metaFormReach.list.slice(0, 1500), credited: credited.slice(0, 2500), leads: leadList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 3000), waiting: waitList.slice(0, 300),
+      metaForms: metaFormReach.list.slice(0, 1500), trackedCalls: trackedCalls.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 1500), credited: credited.slice(0, 2500), leads: leadList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 3000), waiting: waitList.slice(0, 300),
       estimates: estList.slice(0, 300), unscheduled: unsched.slice(0, 300), missed: missList.sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 400),
       winback: winList.sort((a, b) => b.ltv - a.ltv).slice(0, 300), tuneDue: tuneDue.slice(0, 600), outcomes: outList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 1500),
     },

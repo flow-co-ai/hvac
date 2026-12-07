@@ -7,20 +7,23 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write   # the bot commits data/meta-forms.json (hashed contacts only) and data/worklog.json back
+
 concurrency:
   group: refresh
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Check connections
         run: node scripts/check.mjs
@@ -39,9 +42,25 @@ jobs:
           GHL_LOCATION_ID: ${{ secrets.GHL_LOCATION_ID }}
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
           DASHBOARD_KEY: ${{ secrets.DASHBOARD_KEY }}
+          MONDAY_API_TOKEN: ${{ secrets.MONDAY_API_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: Deploy to Netlify
         run: npx --yes netlify-cli@17 deploy --prod --dir=public --message "refresh ${{ github.run_number }}"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      - name: Save history (Meta forms, work log)
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add data/meta-forms.json data/worklog.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Save history [skip ci]"
+            git pull --rebase origin main
+            git push
+          fi

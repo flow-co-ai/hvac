@@ -21,7 +21,14 @@
     "message_window_days": 90,
     "automated_sources": "workflow|campaign|bulk|automation|api",
     "history_until": "2026-12-07",
-    "_note": "GoHighLevel is no longer a live source. Contacts up to history_until are read only to give older customers the call or form source GHL recorded when HCP has none. Remove history_until (and the GHL secrets) to stop reading GHL entirely; the texting-campaign panel then disappears."
+    "_note": "GoHighLevel is no longer a live source. Contacts up to history_until are read only to give older customers the call or form source GHL recorded when HCP has none. Remove history_until (and the GHL secrets) to stop reading GHL entirely; the texting-campaign panel then disappears.",
+    "count_calls": true,
+    "call_sources": {
+      "Google Ads Call": "Google Ads",
+      "google ads - call": "Google Ads",
+      "Google LSA Call": "LSA"
+    },
+    "_calls_note": "GoHighLevel still receives the tracking-line calls. When count_calls is on, the dashboard reads GHL contacts (counts only) to count Google Ads calls and paid-search website forms; each month uses whichever is higher, these or Google's conversions. LSA uses the charged leads entered in data/lsa-spend.json."
   },
   "windsor": {
     "google_ads": "573-729-0129",
@@ -126,7 +133,7 @@
     ]
   },
   "tracking_numbers": {
-    "_note": "Each call-tracking or Grasshopper line \u2192 channel, digits only, e.g. \"7085551234\": \"Google Ads\". A source value that contains one of these numbers is credited to that channel. The main line (855) 789-4822 is left out on purpose: calls to it can come from anywhere."
+    "_note": "Each call-tracking or Grasshopper line → channel, digits only, e.g. \"7085551234\": \"Google Ads\". A source value that contains one of these numbers is credited to that channel. The main line (855) 789-4822 is left out on purpose: calls to it can come from anywhere."
   },
   "form_sources": [
     "HVAC Form for Websites",

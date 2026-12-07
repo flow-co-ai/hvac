@@ -1,12 +1,26 @@
 {
-  "_how": "Monthly LSA spend from LSA billing, the 'Home Services Ads activity' line, minus invalid-activity credits applied back to their original month of service. Not threshold charges. Enter a month only after it closes.",
+  "_how": "From the monthly Google Ads statement (Billing > Documents). LSA: the LocalServicesCampaign line, amount in months and quantity in leads. Google Ads search: the total of the other campaign lines in google_ads (what Google actually charged; it replaces the spend Windsor reports for that month). Enter a month only after it closes.",
   "months": {
     "2026-07": 3642.6,
-    "2026-08": 759.39
+    "2026-08": 759.39,
+    "2026-10": 287.27,
+    "2026-11": 218.22
   },
   "_log": {
     "2026-07": "Activity $3,748.57 (41 leads) minus $105.97 invalid-activity credit issued in Aug for Jul service",
     "2026-08": "Activity $759.39 (9 leads)",
-    "2026-06": "Needs the June activity line; a $403.26 invalid-activity credit for Jun was issued in Jul"
+    "2026-06": "Needs the June activity line; a $403.26 invalid-activity credit for Jun was issued in Jul",
+    "2026-10": "Statement Oct 31: LSA 3 leads $287.27; BWS-Heating-Search-Calls 47 clicks $760.00",
+    "2026-11": "Statement Nov 30: LSA 2 leads $218.22; BWS-Heating-Search-Calls 61 clicks $760.00"
+  },
+  "leads": {
+    "2026-07": 41,
+    "2026-08": 9,
+    "2026-10": 3,
+    "2026-11": 2
+  },
+  "google_ads": {
+    "2026-10": 760.0,
+    "2026-11": 760.0
   }
 }
