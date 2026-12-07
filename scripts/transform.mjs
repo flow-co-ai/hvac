@@ -1,30 +1,28 @@
 import { config, localDay, localWeekdayHour, month, addDays, dayRange, daysBetween, phone10, email, rx } from './lib.mjs';
+import { attribute, lookupValue, tagCounts, CHANNELS, NOT_LEAD } from './attribution.mjs';
+import { contactKey, FORM_SALT } from './metaforms.mjs';
 
-const CH = config.channels.map((c) => ({ ...c, re: rx(c.match) }));
 const JT = config.job_types.map((t) => ({ ...t, re: rx(t.match) }));
-const PAID = ['Google Ads', 'LSA', 'Meta'];
-const LEAD_CHANNELS = [...CH.filter((c) => !c.exclude && c.name !== 'Text campaign').map((c) => c.name), 'Source not captured'];
+const PAID = Object.keys(CHANNELS).filter((k) => CHANNELS[k].paid);
+const LEAD_CHANNELS = Object.keys(CHANNELS);
 const TYPES = [...JT.map((t) => t.name), 'Other'];
+const FLOW = config.flow_channels || {};
 const num = (x) => (x == null || x === '' ? 0 : Number(x) || 0);
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // ---------- helpers ----------
-function rawSource(c) {
-  const a = c.attributionSource || {};
-  return c.source || (c._oppSources || [])[0] || a.utmSource || a.medium || a.sessionSource || (c.tags || []).slice(0, 3).join(', ') || '(blank)';
+// The values GHL holds about where a contact came from, most specific first. Tags count only when the tag itself is a
+// listed source value (e.g. "meta ads - form"); a bulk tag like the tune-up campaign tag never decides a source.
+function sourceValues(c) {
+  const cf = (c.customFields || c.customField || []).filter((f) => /source|referr|how did you hear/i.test(String(f.name || f.fieldKey || f.key || ''))).map((f) => ({ field: 'Lead source field', value: f.value ?? f.field_value })).filter((v) => typeof v.value === 'string');
+  return [
+    ...cf,
+    { field: 'Contact source', value: c.source },
+    ...(c._oppSources || []).map((v) => ({ field: 'Opportunity source', value: v })),
+    ...(c.tags || []).filter(tagCounts).map((t) => ({ field: 'Tag', value: t })),
+  ].filter((v) => String(v.value || '').trim());
 }
-// Channel comes from where the contact originated: its own source field first, then the
-// pipeline opportunity and ad-click attribution. Tags and custom fields are only a fallback,
-// and a tag can never mark a contact as a sync record (the HCP sync tags real leads after they book).
-function contactChannel(c) {
-  const a = c.attributionSource || {}; const b = c.lastAttributionSource || {};
-  const primary = [c.source, ...(c._oppSources || []), a.medium, a.utmSource, a.utmMedium, a.sessionSource, a.campaign, a.utmCampaign, a.gclid ? 'gclid' : '', a.fbclid ? 'facebook' : '', b.medium, b.utmSource, b.sessionSource].filter(Boolean);
-  for (const v of primary) { const t = String(v).toLowerCase(); for (const ch of CH) if (ch.re.test(t)) return ch.name; }
-  const cf = (c.customFields || c.customField || []).map((f) => f.value ?? f.field_value).filter((v) => typeof v === 'string' && v.length <= 40);
-  const hay = [...(c.tags || []), ...cf].join(' | ').toLowerCase();
-  for (const ch of CH) if (!ch.exclude && ch.re.test(hay)) return ch.name;
-  return 'Source not captured';
-}
+const rawSource = (c) => String(sourceValues(c)[0]?.value || (c.attributionSource || {}).medium || '(blank)');
 const jobText = (j) => [j.job_fields?.job_type?.name, j.description, j.name, ...(j.tags || []), ...(j.line_items || []).map((l) => l.name)].filter(Boolean).join(' ');
 function jobType(j) { const t = jobText(j); for (const x of JT) if (x.re.test(t)) return x.name; return 'Other'; }
 const amount = (v) => num(v) / (config.hcp.amounts_in_cents ? 100 : 1);
@@ -44,7 +42,7 @@ export const HCP_BASE = HCP;
 // link templates come from config so they can match the account's real web addresses
 const hcpLink = (kind, id) => { const tpl = config.hcp.links?.[kind]; return tpl && id ? tpl.replace('{id}', encodeURIComponent(id)) : null; };
 
-export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
+export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForms = [] }) {
   const tz = config.timezone;
   const from = config.history_start;
   const days = dayRange(from, today);
@@ -126,6 +124,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
     .map((j) => ({ n: hcpName(j.customer), d: localDay(j.created_at), t: jobType(j), u: hcpLink('job', j.id) })).sort((a, b) => (a.d < b.d ? 1 : -1));
 
   // ======================= GHL: leads & attribution =======================
+  // Every contact's source is decided once by scripts/attribution.mjs (fixed order, listed values only, nothing guessed).
   const phoneIdx = new Map(), emailIdx = new Map();
   for (const c of byCust.values()) { for (const p of c.keys.ph) phoneIdx.set(p, c.id); if (c.keys.em) emailIdx.set(c.keys.em, c.id); }
   const leadsDaily = Object.fromEntries(LEAD_CHANNELS.map((n) => [n, zeros()]));
@@ -138,73 +137,137 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
   const gLink = (id) => (ghl.locationId && id ? `${config.ghl.app_base}/v2/location/${ghl.locationId}/contacts/detail/${id}` : null);
   const leadHeat = Array.from({ length: 7 }, () => new Array(24).fill(0));
   let existingInCrm = 0, syncExcluded = 0;
-  const contactCh = new Map();
+  const notLeadWhy = {};
+  const contactCh = new Map();      // contact id -> channel (or a not-a-lead marker)
+  const contactA = new Map();       // contact id -> attribution result
   const leadDayByContact = new Map();
+  // Meta lead forms (hashed phone/email), matched to GHL contacts
+  const fbByKey = new Map();
+  for (const f of metaForms || []) for (const k of [f.ph, f.em]) if (k) { const cur = fbByKey.get(k); if (!cur || f.created_time < cur.created_time) fbByKey.set(k, f); }
+  const usedForms = new Set();
+  const stepCount = {}; const unsortedVals = new Map(); const conflictN = { n: 0 };
   for (const c of ghl.contacts || []) {
-    const ch = contactChannel(c); contactCh.set(c.id, ch);
-    const leadDay = localDay(c.dateAdded || c.dateCreated);
+    const created = localDay(c.dateAdded || c.dateCreated);
+    const p = phone10(c.phone), e = email(c.email);
+    const fb = (p && fbByKey.get(contactKey(p, FORM_SALT))) || (e && fbByKey.get(contactKey(e, FORM_SALT))) || null;
+    const A = attribute({ created, form: fb ? { day: localDay(fb.created_time), campaign: fb.campaign, ad: fb.ad_name, form: fb.form_name } : null,
+      values: sourceValues(c), attribution: c.attributionSource || {}, lastAttribution: c.lastAttributionSource || {}, tags: c.tags || [] });
+    if (fb && A.by === 'meta form') usedForms.add(fb.id);
+    contactA.set(c.id, A); contactCh.set(c.id, A.notLead ? A.channel : A.channel);
+    if (A.unsorted) unsortedVals.set(A.unsorted.value, (unsortedVals.get(A.unsorted.value) || 0) + 1);
+  }
+
+  // Leads: one per person. Contacts sharing a phone or email within 60 days are the same lead (the earliest keeps it,
+  // and takes the first real source found among them).
+  const people = new Map(); let dupes = 0;
+  const sorted = [...(ghl.contacts || [])].sort((a, b) => String(a.dateAdded || a.dateCreated).localeCompare(String(b.dateAdded || b.dateCreated)));
+  for (const c of sorted) {
+    const A = contactA.get(c.id); const leadDay = localDay(c.dateAdded || c.dateCreated);
     if (!leadDay || leadDay < from) continue;
-    if (CH.find((x) => x.name === ch)?.exclude) { syncExcluded++; continue; }
+    if (A.notLead) { if (A.channel === 'HCP sync') syncExcluded++; notLeadWhy[A.notLead] = (notLeadWhy[A.notLead] || 0) + 1; continue; }
     const cid = phoneIdx.get(phone10(c.phone)) || emailIdx.get(email(c.email));
     const cust = cid && byCust.get(cid);
     // existing customer who landed in the CRM: counted separately, credited to no one
     if (cust && ((cust.created[0] && cust.created[0] < leadDay) || (firstDone.get(cid) && firstDone.get(cid) < leadDay))) { existingInCrm++; continue; }
-    if (ch === 'Text campaign') continue; // replies from past-customer texting are not new demand
+    // Source-less contact created the same day as (or after) its HCP customer: the HCP sync made it, not a lead.
+    if (A.channel === 'Source not captured' && cust && cust.created[0] && cust.created[0] <= leadDay) { syncExcluded++; notLeadWhy['created by the HCP sync'] = (notLeadWhy['created by the HCP sync'] || 0) + 1; contactCh.set(c.id, 'HCP sync'); continue; }
+    const keys = [phone10(c.phone), email(c.email)].filter(Boolean);
+    const prior = keys.map((k) => people.get(k)).find((x) => x && daysBetween(x.day, leadDay) <= 60);
+    if (prior) {
+      dupes++;
+      if (prior.ch === 'Source not captured' && A.channel !== 'Source not captured') { // upgrade the merged lead's source
+        leadsDaily[prior.ch][idx[prior.day]]--; cell(month(prior.day), prior.ch).leads--; prior.row.ch = A.channel;
+        put(leadsDaily[A.channel], prior.day); cell(month(prior.day), A.channel).leads++; prior.ch = A.channel;
+      }
+      contactCh.set(c.id, prior.ch); continue;
+    }
+    const ch = A.channel;
+    stepCount[A.by] = (stepCount[A.by] || 0) + 1; if (A.conflicts?.length) conflictN.n++;
     put(leadsDaily[ch], leadDay); leadDayByContact.set(c.id, leadDay);
     if (daysBetween(leadDay, today) <= 90) { const [wd, hr] = localWeekdayHour(c.dateAdded || c.dateCreated); leadHeat[wd][hr]++; }
-    if (daysBetween(leadDay, today) <= 400) leadList.push({ n: ghlName(c), d: leadDay, ch, raw: rawSource(c).slice(0, 40), g: gLink(c.id), h: cust ? hcpLink('customer', cust.id) : null, b: !!(cust && cust.created.some((d) => d >= leadDay)) });
+    const row = { n: ghlName(c), d: leadDay, ch, by: A.by, raw: String(A.value || rawSource(c)).slice(0, 40), g: gLink(c.id), h: cust ? hcpLink('customer', cust.id) : null, b: !!(cust && cust.created.some((d) => d >= leadDay)) };
+    if (daysBetween(leadDay, today) <= 400) leadList.push(row);
     cell(month(leadDay), ch).leads++;
+    const rec = { day: leadDay, ch, row }; for (const k of keys) people.set(k, rec);
   }
+  if (dupes) notes.push(`${dupes} GHL contacts were the same person as another contact within 60 days, so each person counts as one lead.`);
+  notes.push(`Not counted as leads: ${Object.entries(notLeadWhy).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}.`);
+  notes.push(`How lead sources were decided: ${Object.entries(stepCount).map(([k, v]) => `${k} ${v}`).join(', ')}. ${conflictN.n} leads had evidence pointing to another channel (the earlier step won).`);
+  if (unsortedVals.size) notes.push(`Source values not yet sorted (add them to source_values in config.json): ${[...unsortedVals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `"${k}" ${v}`).join(', ')}.`);
+  if ((metaForms || []).length) notes.push(`Meta lead forms: ${(metaForms || []).length} on file, ${usedForms.size} matched to a GHL contact and used as the source.`);
 
   // ======================= HCP-first attribution =======================
-  // Every completed HCP job belongs to a customer. The customer's source comes from the
-  // earliest matching GHL contact that existed before their first HCP job (within a year),
-  // then from the HCP lead source field, else "Source not captured". Customers whose first
-  // job predates the marketing program are "Existing customers".
+  // Every completed HCP job belongs to a customer. A customer is credited to a channel only on hard evidence: a GHL
+  // contact with the same phone or email, created up to 365 days before their first job (or up to 7 days after, for
+  // data-entry lag). A contact with a real source wins over one without; among those, the earliest counts.
+  // A name match alone is never credited. With no GHL match, the HCP lead source is looked up in the same value list.
+  // Customers whose first job predates the marketing program are "Existing customers"; if one of them later came back
+  // through a paid lead, the jobs after that lead are "Returning via ads" (shown, but never in a channel's ROAS).
   const gByPhone = new Map(), gByEmail = new Map(), gByName = new Map();
   const add = (m, k, c) => { if (!k) return; (m.get(k) || m.set(k, []).get(k)).push(c); };
   const rawCount = new Map();
   for (const c of ghl.contacts || []) {
-    const ch = contactChannel(c);
+    const ch = contactCh.get(c.id);
     const d = localDay(c.dateAdded || c.dateCreated); if (!d) continue;
     const raw = rawSource(c).slice(0, 40); rawCount.set(raw, (rawCount.get(raw) || 0) + 1);
-    const o = { d, ch, raw, id: c.id, n: ghlName(c) };
+    const o = { d, ch, raw, id: c.id, n: ghlName(c), by: contactA.get(c.id)?.by };
     add(gByPhone, phone10(c.phone), o); add(gByEmail, email(c.email), o); add(gByName, nameKey(c.firstName, c.lastName) || nameKey(...String(c.contactName || '').split(' ')), o);
     for (const p of c.additionalPhones || []) add(gByPhone, phone10(p.phone || p), o);
   }
-  // names only count when they point to exactly one HCP customer
   const hcpNameCount = new Map(); for (const c of byCust.values()) if (c.keys.nm) hcpNameCount.set(c.keys.nm, (hcpNameCount.get(c.keys.nm) || 0) + 1);
-  const hcpChannel = (src) => { if (!src) return null; for (const ch of CH) if (!ch.exclude && ch.re.test(String(src))) return ch.name; return null; };
-  const SOURCES = [...LEAD_CHANNELS, 'Existing customers'];
+  const hcpChannel = (src) => { const r = src ? lookupValue(src) : null; return r && r.channel && !NOT_LEAD[r.channel] ? r.channel : null; };
+  const start = config.marketing_start || from;
+  const trackStart = FLOW.start || start;
+  const SOURCES = [...LEAD_CHANNELS, 'Before tracking', 'Returning via ads', 'Existing customers'];
   const revBy = Object.fromEntries(SOURCES.map((n) => [n, zeros()]));
   const newBy = Object.fromEntries(SOURCES.map((n) => [n, zeros()]));
   const custCohorts = {}; // first-job month -> source -> {customers, jobs, revenue}
-  const how = { phone: 0, email: 0, name: 0, hcp_field: 0, not_captured: 0, existing: 0, imported: 0 };
+  const how = { phone: 0, email: 0, hcp_field: 0, not_captured: 0, before_tracking: 0, existing: 0, imported: 0, returning: 0, name_only: 0 };
   const match = { phone: 0, email: 0, name: 0, none: 0, withGhlSource: 0 };
   const diag = { overlap: 0, lateOnly: 0 };
   const credited = [];
-  const start = config.marketing_start || from;
+  const leadUse = new Map(); const audit = { badWindow: 0, byName: 0 };
+  const isCredit = (ch) => ch && LEAD_CHANNELS.includes(ch) && ch !== 'Source not captured' && ch !== 'Not yet sorted';
   for (const c of byCust.values()) {
     if (!c.done.length) continue;
     const firstJob = [c.created[0], c.done[0].day].filter(Boolean).sort()[0];
     let src = null, via = null, hit = null, cands = [];
-    if (c.done[0].day < start) { src = 'Existing customers'; via = 'existing'; }
-    else {
-      const ok = (o) => o.d <= firstJob && daysBetween(o.d, firstJob) <= 365;
-      cands = [];
+    if (c.done[0].day < start) {
+      src = 'Existing customers'; via = 'existing';
+      // came back through a paid lead after the program started?
+      const back = [];
+      for (const p of c.keys.ph) for (const o of gByPhone.get(p) || []) back.push(o);
+      for (const o of gByEmail.get(c.keys.em) || []) back.push(o);
+      const paid = back.filter((o) => PAID.includes(o.ch) && o.d >= trackStart).sort((a, b) => (a.d < b.d ? -1 : 1))
+        .find((o) => c.done.some((d) => d.day >= addDays(o.d, -7) && daysBetween(o.d, d.day) <= 365));
+      if (paid) {
+        let before = 0, after = 0, jobs = 0;
+        for (const d of c.done) { if (d.day >= addDays(paid.d, -7)) { put(revBy['Returning via ads'], d.day, d.amt); after += d.amt; jobs++; } else { put(revBy['Existing customers'], d.day, d.amt); before += d.amt; } }
+        how.returning++;
+        credited.push({ n: c.name, src: 'Returning via ads', via: paid.ch, raw: paid.raw, lead: paid.d, first: c.done.find((d) => d.day >= addDays(paid.d, -7)).day, jobs, rev: Math.round(after), h: hcpLink('customer', c.id), g: gLink(paid.id) });
+        const k = ((custCohorts[month(c.done[0].day)] ||= {})['Existing customers'] ||= { customers: 0, jobs: 0, revenue: 0 });
+        k.customers++; k.jobs += c.done.length - jobs; k.revenue += before;
+        put(newBy['Existing customers'], c.done[0].day);
+        continue;
+      }
+    } else {
+      const ok = (o) => daysBetween(o.d, firstJob) <= 365 && daysBetween(firstJob, o.d) <= 7;
       for (const p of c.keys.ph) for (const o of gByPhone.get(p) || []) if (ok(o)) cands.push([o, 'phone']);
       for (const o of gByEmail.get(c.keys.em) || []) if (ok(o)) cands.push([o, 'email']);
-      if (c.keys.nm && hcpNameCount.get(c.keys.nm) === 1) { const g = (gByName.get(c.keys.nm) || []).filter(ok); if (g.length && new Set(g.map((o) => o.id)).size === 1) cands.push([g[0], 'name']); }
-      // prefer a contact with a real source, then the earliest
-      const credits = (o) => o.ch !== 'Source not captured' && o.ch !== 'Text campaign' && !CH.find((x) => x.name === o.ch)?.exclude;
-      cands.sort((a, b) => (credits(b[0]) - credits(a[0])) || (a[0].d < b[0].d ? -1 : 1));
-      if (cands.length) { [hit, via] = cands[0]; if (credits(hit)) src = hit.ch; else if (cands.some(([o]) => o.ch === 'Imported list')) { src = 'Existing customers'; via = 'imported'; } }
-      if (!src) { const f = hcpChannel(c.leadSource || c.jobs.map((j) => j.lead_source || j.customer?.lead_source).find(Boolean)); if (f && f !== 'Text campaign') { src = f; via = 'hcp_field'; } }
-      if (!src) { src = 'Source not captured'; via = hit ? via : 'not_captured'; }
+      cands.sort((a, b) => (isCredit(b[0].ch) - isCredit(a[0].ch)) || (a[0].d < b[0].d ? -1 : 1));
+      if (cands.length) {
+        [hit, via] = cands[0];
+        if (isCredit(hit.ch)) src = hit.ch;
+        else if (cands.some(([o]) => o.ch === 'Imported list')) { src = 'Existing customers'; via = 'imported'; }
+      } else if (c.keys.nm && hcpNameCount.get(c.keys.nm) === 1 && (gByName.get(c.keys.nm) || []).some(ok)) how.name_only++;
+      if (!src) { const f = hcpChannel(c.leadSource || c.jobs.map((j) => j.lead_source || j.customer?.lead_source).find(Boolean)); if (f) { src = f; via = 'hcp_field'; } }
+      if (!src && firstJob < trackStart && !cands.length) { src = 'Before tracking'; via = 'before_tracking'; }
+      if (!src) { src = 'Source not captured'; via = 'not_captured'; }
+      if (hit && src === hit.ch) { if (!ok(hit)) audit.badWindow++; leadUse.set(hit.id, (leadUse.get(hit.id) || 0) + 1); }
     }
-    how[src === 'Source not captured' ? 'not_captured' : via]++;
+    how[via === 'phone' || via === 'email' ? via : via in how ? via : 'not_captured']++;
     if (src !== 'Existing customers') { const any = c.keys.ph.some((p) => gByPhone.has(p)) || (c.keys.em && gByEmail.has(c.keys.em)); if (any) diag.overlap++; if (any && !cands.length) diag.lateOnly++; }
-    if (src !== 'Existing customers') { match[cands.length ? cands[0][1] : 'none']++; if (hit && src === hit.ch && via !== 'hcp_field' && src !== 'Source not captured') match.withGhlSource++; }
+    if (src !== 'Existing customers') { match[cands.length ? cands[0][1] : 'none']++; if (hit && src === hit.ch && isCredit(src) && via !== 'hcp_field') match.withGhlSource++; }
     put(newBy[src], c.done[0].day);
     const k = ((custCohorts[month(c.done[0].day)] ||= {})[src] ||= { customers: 0, jobs: 0, revenue: 0 });
     k.customers++;
@@ -213,25 +276,33 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
     if (src !== 'Existing customers') credited.push({ n: c.name, src, via, raw: hit?.raw || null, lead: hit?.d || null, first: c.done[0].day, jobs: c.done.length, rev: Math.round(total), h: hcpLink('customer', c.id), g: hit ? gLink(hit.id) : null });
   }
   credited.sort((a, b) => (a.first < b.first ? 1 : -1));
-  const hcpWith = { phone: 0, email: 0, name: 0 }; for (const c of byCust.values()) { if (c.keys.ph.length) hcpWith.phone++; if (c.keys.em) hcpWith.email++; if (c.keys.nm) hcpWith.name++; }
+  const hcpWith = { phone: 0, email: 0 }; for (const c of byCust.values()) { if (c.keys.ph.length) hcpWith.phone++; if (c.keys.em) hcpWith.email++; }
   const ghlWith = { phone: 0, email: 0 }; for (const c of ghl.contacts || []) { if (phone10(c.phone)) ghlWith.phone++; if (email(c.email)) ghlWith.email++; }
   { const pd = { leads: 0, inHcp: 0, before: 0, after: 0 };
-    for (const c of ghl.contacts || []) { const ch = contactChannel(c); if (!PAID.includes(ch)) continue; const d = localDay(c.dateAdded); if (!d || d < start) continue; pd.leads++;
+    for (const [id, d] of leadDayByContact) { const c = (ghl.contacts || []).find((x) => x.id === id); const ch = contactCh.get(id); if (!PAID.includes(ch) || d < start) continue; pd.leads++;
       const cid = phoneIdx.get(phone10(c.phone)) || emailIdx.get(email(c.email)); const cu = cid && byCust.get(cid); if (!cu) continue; pd.inHcp++;
       const fj = [cu.created[0], cu.done[0]?.day].filter(Boolean).sort()[0]; if (fj && fj < d) pd.before++; else pd.after++; }
-    // also look in the full HCP customer list, which includes people with only an estimate or no job
-    const allPh = new Set(), allEm = new Set(); for (const c of hcp.customers || []) { const k = customerKeys(c); k.ph.forEach((p) => allPh.add(p)); if (k.em) allEm.add(k.em); }
-    let anyRec = 0; for (const c of ghl.contacts || []) { if (!PAID.includes(contactChannel(c))) continue; const d = localDay(c.dateAdded); if (!d || d < start) continue; if (allPh.has(phone10(c.phone)) || (email(c.email) && allEm.has(email(c.email)))) anyRec++; }
-    notes.push(`Paid leads with any Housecall Pro customer record (including estimate-only): ${anyRec} of ${pd.leads}.`);
     notes.push(`Paid leads since ${start}: ${pd.leads}. Found in HCP: ${pd.inHcp} (${pd.before} were already customers before the lead, ${pd.after} became customers after).`); }
-  notes.push(`Imported-list customers (old customer file, now counted as existing): ${how.imported}.`);
-  notes.push(`Phone or email shared with a GHL contact: ${diag.overlap} new customers; ${diag.lateOnly} of them only have GHL contacts created after their first job (not credited).`);
-  notes.push(`Matching: ${match.phone + match.email + match.name} of ${match.phone + match.email + match.name + match.none} new customers found in GHL (phone ${match.phone}, email ${match.email}, name ${match.name}); ${match.withGhlSource} of those had a source in GHL. HCP customers with phone ${hcpWith.phone}, email ${hcpWith.email}, of ${byCust.size}. GHL contacts with phone ${ghlWith.phone}, email ${ghlWith.email}, of ${(ghl.contacts || []).length}.`);
-  notes.push(`Attribution (HCP customers since ${start}): matched to GHL by phone ${how.phone}, email ${how.email}, name ${how.name}; from the HCP lead source ${how.hcp_field}; no source ${how.not_captured}; existing customers ${how.existing}.`);
+  notes.push(`Matching: ${match.phone + match.email} of ${match.phone + match.email + match.none} new customers found in GHL (phone ${match.phone}, email ${match.email}); ${match.withGhlSource} of those had a source. ${how.name_only} more share only a name with a GHL contact and are not credited. HCP customers with phone ${hcpWith.phone}, email ${hcpWith.email}, of ${byCust.size}. GHL contacts with phone ${ghlWith.phone}, email ${ghlWith.email}, of ${(ghl.contacts || []).length}.`);
+  notes.push(`Attribution (HCP customers since ${start}): phone ${how.phone}, email ${how.email}, HCP lead source ${how.hcp_field}, before GHL tracking (${trackStart}) ${how.before_tracking}, no source ${how.not_captured}; existing customers ${how.existing}, of whom ${how.returning} came back through a paid lead.`);
+  notes.push(`Phone or email shared with a GHL contact: ${diag.overlap} new customers; ${diag.lateOnly} of them only have GHL contacts created more than 7 days after their first job (not credited).`);
+
+  // ---------- checks (Maadi-style): printed PASS/FAIL on every run ----------
+  const checks = [];
+  const check = (name, bad, detail = '') => checks.push({ name, ok: !bad, bad, detail });
+  check('Every lead has exactly one known channel', leadList.filter((l) => !LEAD_CHANNELS.includes(l.ch)).length, `${leadList.length} leads in the last 400 days`);
+  check('Credited customers came in through that lead before their first job (up to 7 days after for data entry, within a year)', audit.badWindow);
+  check('No GHL lead is credited with two customers', [...leadUse.values()].filter((n) => n > 1).length);
+  check('Customers are linked by phone or email only, never by name', credited.filter((x) => x.via === 'name').length, `${how.name_only} name-only look-alikes kept aside`);
+  { const sum = (a) => a.reduce((x, y) => x + y, 0);
+    const revAll = sum(rev.total), revSrc = SOURCES.reduce((x, s) => x + sum(revBy[s]), 0);
+    check('Revenue by source adds up to all completed-job revenue', Math.abs(revAll - revSrc) > 1 ? 1 : 0, `$${Math.round(revSrc).toLocaleString()} of $${Math.round(revAll).toLocaleString()}`);
+    const newAll = sum(newCustomers), newSrc = SOURCES.reduce((x, s) => x + sum(newBy[s]), 0);
+    check('New customers by source add up to all customers with a completed job', Math.abs(newAll - newSrc), `${newSrc} of ${newAll}`); }
   // sanity: credited customers should not exceed that channel's GHL leads over the same year
   for (const ch of PAID) {
     const custN = sum12(newBy[ch]), leadN = sum12(leadsDaily[ch]);
-    if (custN > leadN * 1.1 + 2) notes.push(`Check ${ch}: ${custN} new customers credited vs ${leadN} leads in 12 months. The channel rule may be too broad.`);
+    check(`${ch}: credited customers ≤ leads in 12 months`, custN > leadN * 1.1 + 2 ? 1 : 0, `${custN} customers, ${leadN} leads`);
   }
   function sum12(a) { return a.slice(-365).reduce((x, y) => x + y, 0); }
 
@@ -278,7 +349,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
   const hcpPh = new Set(), hcpEm = new Set(); for (const c of [...(hcp.customers || []), ...[...byCust.values()].map((x) => ({ mobile_number: x.keys.ph[0], email: x.keys.em }))]) { const k = customerKeys(c); k.ph.forEach((p) => hcpPh.add(p)); if (k.em) hcpEm.add(k.em); }
   const outcome = {}; const outList = [];
   for (const c of ghl.contacts || []) {
-    const ch = contactChannel(c); if (!PAID.includes(ch)) continue;
+    const ch = contactCh.get(c.id); if (!PAID.includes(ch) || !leadDayByContact.has(c.id)) continue;
     const ld = localDay(c.dateAdded || c.dateCreated); if (!ld || ld < since) continue;
     const cid = phoneIdx.get(phone10(c.phone)) || emailIdx.get(email(c.email)); const cust = cid && byCust.get(cid);
     const ms = (byContact.get(c.id) || []).sort((x, y) => new Date(x.dateAdded) - new Date(y.dateAdded));
@@ -475,7 +546,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [] }) {
     meta: { name: config.name, generated: new Date().toISOString(), today, tz, from, adsActive: config.ads_active, routingFix: fix, messageWindow: config.ghl.message_window_days, gbpLag: config.windsor.gbp_lag_days, notes, missingLsa, lastSpend },
     days, types: TYPES, channels: LEAD_CHANNELS, paid: PAID,
     daily: { rev, cnt, newCustomers, leads: leadsDaily, calls, spend, clicks, revBy, newBy },
-    sources: SOURCES, marketingStart: start, matching: match,
+    sources: SOURCES, marketingStart: start, trackingStart: trackStart, matching: match, checks,
     audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
     lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: lsaLeads, cohorts, custCohorts, attribution: how, listings, rankings,
     snapshot: {

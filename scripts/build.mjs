@@ -25,7 +25,12 @@ if (process.env.FIXTURE) {
   raw = { hcp, ghl, win }; notes = sourceNotes;
 }
 
-const data = transform({ ...raw, lsaSpend, today, notes });
+// Meta lead forms: merge today's pull into data/meta-forms.json (hashed contacts only), committed back by the workflow.
+const { mergeFormCache } = await import('./metaforms.mjs');
+const metaForms = mergeFormCache(raw.win?.metaForms || raw.metaForms || [], today);
+if (raw.win) delete raw.win.metaForms; // raw rows hold phone numbers; never pass them on
+const data = transform({ ...raw, lsaSpend, today, notes, metaForms });
+for (const c of data.checks || []) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ` (${c.detail})` : ''}`);
 for (const n of data.meta.notes) console.log('NOTE:', n);
 if (data.meta.missingLsa.length) console.log('NOTE: LSA spend missing for', data.meta.missingLsa.join(', '));
 
@@ -49,7 +54,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = [
     '## Data check', '',
     `Pulled: ${a.contacts} GHL contacts, ${a.opportunities} opportunities, ${a.conversations} conversations, ${a.messages} messages (${a.callMessages} call records).`, '',
-    `**Attribution of new HCP customers since ${data.marketingStart}:** phone ${at.phone}, email ${at.email}, name ${at.name}, HCP lead source ${at.hcp_field}, no source ${at.not_captured}. Existing customers: ${at.existing}.`, '',
+    `**Attribution of new HCP customers since ${data.marketingStart}:** phone ${at.phone}, email ${at.email}, HCP lead source ${at.hcp_field}, before GHL tracking ${at.before_tracking}, no source ${at.not_captured}. Existing customers: ${at.existing} (${at.returning} came back through a paid lead).`, '',
+    '### Checks', '', ...(data.checks || []).map((c) => `- ${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? ` — ${c.detail}` : ''}`), '',
     `**Waiting:** ${sn.waiting.total} counted, ${a.waitingSkipped} skipped as opt-outs or one-word replies, ${sn.waiting.older} older than 30 days.`, '',
     `**Open estimates:** ${sn.estimates.open} worth $${sn.estimates.value.toLocaleString()}.`, '',
     ...data.meta.notes.map((n) => `- ${n}`), '',
@@ -61,17 +67,17 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const sumFrom = (arr) => (arr || []).slice(startIdx).reduce((x, y) => x + y, 0);
   const usd = (v) => `$${Math.round(v).toLocaleString()}`;
   const allRev = sumFrom(data.daily.rev.total);
-  const lsaSpendSince = Object.entries(data.lsa || {}).filter(([m]) => m >= data.marketingStart.slice(0, 7)).reduce((x, [, v]) => x + (typeof v === 'number' ? v : (v?.spend || 0)), 0);
-  const chRows = data.sources.map((ch) => {
-    const rev = sumFrom(data.daily.revBy[ch]), cust = sumFrom(data.daily.newBy[ch]);
-    const sp = ch === 'LSA' ? lsaSpendSince : data.daily.spend[ch] ? sumFrom(data.daily.spend[ch]) : null;
-    const roas = sp ? `${(rev / sp).toFixed(1)}x` : '–';
-    return `| ${ch} | ${cust} | ${usd(rev)} | ${allRev ? ((rev / allRev) * 100).toFixed(1) + '%' : '–'} | ${sp != null ? usd(sp) : '–'} | ${roas} |`;
-  });
+  const lsaSince = Object.entries(data.lsa || {}).filter(([m]) => m >= data.marketingStart.slice(0, 7)).reduce((x, [, v]) => x + (typeof v === 'number' ? v : 0), 0);
+  const rows = data.sources.map((ch) => {
+    const rv = sumFrom(data.daily.revBy[ch]), cu = sumFrom(data.daily.newBy[ch]);
+    if (!rv && !cu) return null;
+    const sp = ch === 'LSA' ? lsaSince : data.daily.spend[ch] ? sumFrom(data.daily.spend[ch]) : null;
+    return `| ${ch} | ${cu} | ${usd(rv)} | ${allRev ? ((rv / allRev) * 100).toFixed(1) + '%' : '–'} | ${sp != null ? usd(sp) : '–'} | ${sp ? (rv / sp).toFixed(1) + 'x' : '–'} |`;
+  }).filter(Boolean);
   lines.push('', `### Revenue by channel since ${data.marketingStart} (completed HCP jobs)`, '',
-    '| Channel | New customers | Revenue | Share | Spend | ROAS |', '|---|---|---|---|---|---|',
-    ...chRows, `| **All completed jobs** |  | **${usd(allRev)}** | 100% |  |  |`, '',
-    'Google Ads = Search only (LSA campaigns are split out). Revenue counts every completed job from customers credited to that channel. Spend is media only.');
+    '| Source | New customers | Revenue | Share | Spend | ROAS |', '|---|---|---|---|---|---|',
+    ...rows, `| **All completed jobs** |  | **${usd(allRev)}** | 100% |  |  |`, '',
+    `Google Ads = Search only (LSA split out). "Returning via ads" = past customers who came back through a paid lead; their jobs after that lead, kept out of channel ROAS. "Before tracking" = first job before GHL started tracking (${data.trackingStart}). LSA spend counts only months entered in data/lsa-spend.json.`);
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
 const out = path.join(ROOT, 'public');

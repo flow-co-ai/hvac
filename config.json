@@ -84,44 +84,9 @@
         "Commercial",
         "commercial|rooftop|business|industrial"
       ]
-    ]
+    ],
+    "facebook_leads": "181579595350082"
   },
-  "channels": [
-    {
-      "name": "Imported list",
-      "exclude": true,
-      "match": "csv_import|import"
-    },
-    {
-      "name": "HCP sync",
-      "exclude": true,
-      "match": "housecall|\\bhcp\\b|work order|lessen|zapier"
-    },
-    {
-      "name": "LSA",
-      "match": "\\blsa\\b|local service"
-    },
-    {
-      "name": "Google Ads",
-      "match": "google ?ads|adwords|gclid|\\bppc\\b|\\bcpc\\b|paid search"
-    },
-    {
-      "name": "Meta",
-      "match": "facebook|\\bmeta\\b|instagram|\\bfb\\b|\\big\\b|lead ?form"
-    },
-    {
-      "name": "Google listings",
-      "match": "\\bgbp\\b|business profile|google my business|\\bgmb\\b|maps"
-    },
-    {
-      "name": "Website",
-      "match": "website|contact form|hvac form|web-?lead|chat widget|\\bform\\b|organic|seo"
-    },
-    {
-      "name": "Text campaign",
-      "match": "tune.?up|sms campaign|drip"
-    }
-  ],
   "job_types": [
     {
       "name": "Replacement",
@@ -148,5 +113,116 @@
   "answering_hours": [
     8,
     20
-  ]
+  ],
+  "flow_channels": {
+    "_note": "start = first day GHL tracked leads (the sub-account's first contact). Customers whose first job falls between marketing_start and this date have no GHL record and show as 'Before tracking', not 'Source not captured'. ads = the paid channels Flow runs.",
+    "start": "2026-05-13",
+    "ads": [
+      "LSA",
+      "Google Ads",
+      "Meta"
+    ]
+  },
+  "tracking_numbers": {
+    "_note": "Each call-tracking or Grasshopper line \u2192 channel, digits only, e.g. \"7085551234\": \"Google Ads\". A source value that contains one of these numbers is credited to that channel. The main line (855) 789-4822 is left out on purpose: calls to it can come from anywhere."
+  },
+  "form_sources": [
+    "HVAC Form for Websites",
+    "Quality HVAC Contact Form",
+    "chat widget",
+    "web-lead",
+    "hvac-form"
+  ],
+  "sync_pattern": "housecall|\\bhcp\\b|work ?order|lessen",
+  "import_pattern": "csv.?import|\\bimport(ed)?\\b",
+  "list_tags": [
+    "existing-customer",
+    "hcp-synced",
+    "lessen-pro",
+    "sent-to-hcp"
+  ],
+  "source_values": {
+    "_note": "Every source value GHL, staff or Housecall Pro record, mapped to a channel. Matching ignores case and punctuation. A value set to null, or not listed, shows as 'Not yet sorted' with the value until someone maps it. Channels: LSA, Google Ads, Meta, Google listings, Google, not specified, Website, Referral, Past customer, Other sources. Not a lead: HCP sync, Imported list, Text campaign, exclude.",
+    "Google LSA Call": "LSA",
+    "LSA": "LSA",
+    "Google LSA": "LSA",
+    "Local Services": "LSA",
+    "Local Service Ads": "LSA",
+    "Local Services Ads": "LSA",
+    "Google Guaranteed": "LSA",
+    "Google Screened": "LSA",
+    "Google Ads Call": "Google Ads",
+    "Google Ads": "Google Ads",
+    "Google Ad": "Google Ads",
+    "google ads - call": "Google Ads",
+    "PPC": "Google Ads",
+    "Paid Search": "Google Ads",
+    "Google Search Ads": "Google Ads",
+    "Facebook": "Meta",
+    "Meta": "Meta",
+    "Meta Ads": "Meta",
+    "Meta Ads Call": "Meta",
+    "meta ads - form": "Meta",
+    "Facebook Ads": "Meta",
+    "Facebook Ad": "Meta",
+    "Instagram": "Meta",
+    "Instagram Ads": "Meta",
+    "Facebook Lead Ad": "Meta",
+    "Facebook Form": "Meta",
+    "FB": "Meta",
+    "IG": "Meta",
+    "Google Business Profile": "Google listings",
+    "Google My Business": "Google listings",
+    "GBP": "Google listings",
+    "GMB": "Google listings",
+    "Google Maps": "Google listings",
+    "Google Business": "Google listings",
+    "Google": "Google, not specified",
+    "Google Search": "Google, not specified",
+    "Website": "Website",
+    "Website Form": "Website",
+    "Web Form": "Website",
+    "Contact Form": "Website",
+    "qualityhvac365.com": "Website",
+    "fibid.com": "Website",
+    "Organic": "Website",
+    "SEO": "Website",
+    "ChatGPT": "Website",
+    "Referral": "Referral",
+    "Referred": "Referral",
+    "Word of Mouth": "Referral",
+    "Friend": "Referral",
+    "Family": "Referral",
+    "Friend or Family": "Referral",
+    "Neighbor": "Referral",
+    "Repeat Customer": "Past customer",
+    "Returning Customer": "Past customer",
+    "Existing Customer": "Past customer",
+    "Past Customer": "Past customer",
+    "Previous Customer": "Past customer",
+    "Yelp": "Other sources",
+    "Nextdoor": "Other sources",
+    "Angi": "Other sources",
+    "Angie's List": "Other sources",
+    "HomeAdvisor": "Other sources",
+    "Home Advisor": "Other sources",
+    "Thumbtack": "Other sources",
+    "Truck": "Other sources",
+    "Yard Sign": "Other sources",
+    "Door Hanger": "Other sources",
+    "Mailer": "Other sources",
+    "Bing": "Other sources",
+    "Lessen Pro": "HCP sync",
+    "Lessen": "HCP sync",
+    "Housecall Pro": "HCP sync",
+    "HCP": "HCP sync",
+    "csv import": "Imported list",
+    "Imported": "Imported list",
+    "SMS Campaign": "Text campaign",
+    "Text Campaign": "Text campaign",
+    "Test": "exclude",
+    "Tester": "exclude",
+    "Test Lead": "exclude",
+    "HVAC Phone Intake": null
+  }
 }

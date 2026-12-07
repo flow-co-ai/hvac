@@ -27,7 +27,8 @@ export function makeFixture(today) {
     ['Replacement', 'Furnace replacement - American Standard', 6500, 12500],
     ['Other', 'Property management work order', 180, 600],
   ];
-  const srcs = ['Google Ads', 'LSA', 'Facebook lead form', 'website form', '', 'GBP call', 'housecall pro sync'];
+  const srcs = ['Google Ads Call', 'Google LSA Call', 'Facebook', 'HVAC Form for Websites', '', 'GBP', 'Housecall Pro', 'Meta Ads Call', 'HVAC Phone Intake'];
+  const metaForms = [];
   for (const d of days) {
     const k = season(d);
     // new leads in GHL
@@ -35,7 +36,9 @@ export function makeFixture(today) {
     for (let i = 0; i < leads; i++) {
       const src = pick(srcs);
       const c = newCustomer(d);
-      contacts.push({ id: `ct_${c.id}`, firstName: c.first_name, lastName: c.last_name, dateAdded: iso(d), phone: '+1' + c.mobile_number, email: c.email, source: src, tags: src.includes('sync') ? ['hcp'] : [] });
+      const attributionSource = src === 'HVAC Form for Websites' && rnd() < 0.5 ? { medium: 'form', gclid: 'Cj0fake' } : src === 'HVAC Form for Websites' ? { medium: 'form' } : {};
+      contacts.push({ id: `ct_${c.id}`, firstName: c.first_name, lastName: c.last_name, dateAdded: iso(d), phone: '+1' + c.mobile_number, email: c.email, source: src, attributionSource, tags: ['tune up campaign', ...(src === 'Housecall Pro' ? ['hcp-synced'] : [])] });
+      if (src === 'Facebook' && rnd() < 0.8) metaForms.push({ id: 'f' + c.id, created_time: iso(d), campaign: 'Instant Form', ad_name: 'Furnace Ads-2', form_name: 'Furnace Form', phone_number: c.mobile_number });
       if (rnd() < 0.55) {
         const jd = addDays(d, Math.floor(rnd() * 6));
         if (jd <= today) {
@@ -84,9 +87,9 @@ export function makeFixture(today) {
   const lsa = {}; for (const m of ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08']) lsa[m] = Math.round(500 + rnd() * 500);
   const pipelines = [{ id: 'pl1', name: 'Fall Tune-Up Campaign', stages: [{ id: 's1', name: 'Replied' }, { id: 's2', name: 'Booked' }, { id: 's3', name: 'Completed' }] }];
   const opportunities = [];
-  for (let i = 0; i < 80; i++) { const c = pick(customers.slice(0, 200)); opportunities.push({ id: 'op' + i, pipelineId: 'pl1', pipelineStageId: pick(['s1', 's2', 's3']), contactId: 'ctx' + i, createdAt: iso(addDays(today, -Math.floor(rnd() * 20))) }); contacts.push({ id: 'ctx' + i, firstName: c.first_name, lastName: c.last_name, phone: '+1' + c.mobile_number, dateAdded: iso('2025-01-05'), source: 'csv_import' }); }
+  for (let i = 0; i < 80; i++) { const c = pick(customers.slice(0, 200)); opportunities.push({ id: 'op' + i, pipelineId: 'pl1', pipelineStageId: pick(['s1', 's2', 's3']), contactId: 'ctx' + i, createdAt: iso(addDays(today, -Math.floor(rnd() * 20))) }); contacts.push({ id: 'ctx' + i, firstName: c.first_name, lastName: c.last_name, phone: '+1' + c.mobile_number, dateAdded: iso('2025-01-05'), source: 'csv_import', tags: ['existing-customer', 'tune up campaign'] }); }
   contacts.push({ id: 'ct_leak', firstName: 'someone@example.test', dateAdded: iso(today), source: 'Call from 708-555-1212' });
-  return { hcp: { jobs, estimates, customers: customers.map((c) => ({ id: c.id, first_name: c.first_name || 'Pat', last_name: c.last_name || 'Lee', mobile_number: c.mobile_number, email: c.email, lead_source: null })) }, ghl: { contacts, conversations, messages, opportunities, pipelines, locationId: 'FAKELOCATION' }, win: { gads, meta, metaTotal, gbp, reviews, totals, sc, sites }, lsa };
+  return { hcp: { jobs, estimates, customers: customers.map((c) => ({ id: c.id, first_name: c.first_name || 'Pat', last_name: c.last_name || 'Lee', mobile_number: c.mobile_number, email: c.email, lead_source: null })) }, ghl: { contacts, conversations, messages, opportunities, pipelines, locationId: 'FAKELOCATION' }, win: { gads, meta, metaTotal, gbp, reviews, totals, sc, sites, metaForms }, lsa };
 }
 const daysAgo = (d, today) => Math.round((new Date(today) - new Date(d)) / 864e5);
 let jn = 0;

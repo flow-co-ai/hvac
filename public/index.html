@@ -369,7 +369,7 @@ function pulse(rg) {
   // revenue by type and by source
   const byType = D.types.map((t) => [t, S(D.daily.rev[t], rg), S(D.daily.cnt[t], rg)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const bySrc = D.sources.map((ch) => [ch, S(D.daily.revBy[ch], rg)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const tracked = bySrc.filter(([ch]) => ch !== 'Existing customers' && ch !== 'Source not captured').reduce((a, x) => a + x[1], 0);
+  const tracked = bySrc.filter(([ch]) => !['Existing customers', 'Source not captured', 'Not yet sorted', 'Before tracking'].includes(ch)).reduce((a, x) => a + x[1], 0);
   let head;
   if (R === 'month') {
     const dayOfMonth = rg.i1 - rg.i0 + 1, dim = new Date(+D.meta.today.slice(0, 4), +D.meta.today.slice(5, 7), 0).getDate();
@@ -392,7 +392,7 @@ function pulse(rg) {
   const mo = monthly(r);
   const m7 = sum(D.daily.calls.missed, D.days.length - 7, D.days.length - 1) + sum(D.daily.calls.voicemail, D.days.length - 7, D.days.length - 1);
   const hbar = (rows, color, max, open) => rows.map(([ch, v]) => `<div class="hb${open && open(ch) ? ' open' : ''}"${open && open(ch) ? ` data-open="${open(ch)}" tabindex="0"` : ''}><span>${esc(ch)}</span><div><i style="width:${(v / (max || 1) * 100).toFixed(1)}%;background:${color(ch)}"></i></div><b>${fmt$(v)}</b></div>`).join('');
-  const srcColor = (ch) => D.paid.includes(ch) ? 'var(--sky)' : ch === 'Existing customers' ? '#8aa0b6' : ch === 'Source not captured' ? '#cfd9e3' : 'var(--c5)';
+  const srcColor = (ch) => D.paid.includes(ch) ? 'var(--sky)' : ch === 'Existing customers' ? '#8aa0b6' : ['Source not captured', 'Not yet sorted', 'Before tracking'].includes(ch) ? '#cfd9e3' : 'var(--c5)';
   const typeColor = (t) => ({ Repair: 'var(--flame)', Replacement: 'var(--sky)', 'Tune-up': 'var(--c3)' }[t] || 'var(--c6)');
   return `<h2 class="head">${esc(head)}</h2>
   <ul class="brief">${brief.slice(0, 5).map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('')}</ul>
@@ -551,8 +551,8 @@ function mkt(rg) {
   const row = (r) => `<tr class="open" data-open="credited|${esc(r.ch)}" tabindex="0"><td>${esc(r.ch)}</td><td>${!r.paid ? '—' : r.s == null ? 'Not entered' : fmt$(r.s)}</td><td>${fmtN(r.leads)}</td><td>${r.paid && r.s && r.leads ? fmt$(r.s / r.leads) : '—'}</td><td>${fmtN(r.customers)}</td><td>${r.paid && r.s && r.customers ? fmt$(r.s / r.customers) : '—'}</td><td>${fmt$(r.revenue)}</td><td>${r.paid && r.s != null ? ret(r) : '—'}</td></tr>`;
   // revenue in the range by source, from every completed job
   const bySrc = D.sources.map((ch, k) => [ch, S(D.daily.revBy[ch], rg)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
-  const allRev = bySrc.reduce((a, x) => a + x[1], 0), mktRev = bySrc.filter(([ch]) => ch !== 'Existing customers' && ch !== 'Source not captured').reduce((a, x) => a + x[1], 0);
-  const srcColor = (ch) => D.paid.includes(ch) ? 'var(--sky)' : ch === 'Existing customers' ? '#8aa0b6' : ch === 'Source not captured' ? '#cfd9e3' : 'var(--c5)';
+  const allRev = bySrc.reduce((a, x) => a + x[1], 0), mktRev = bySrc.filter(([ch]) => !['Existing customers', 'Source not captured', 'Not yet sorted', 'Before tracking'].includes(ch)).reduce((a, x) => a + x[1], 0);
+  const srcColor = (ch) => D.paid.includes(ch) ? 'var(--sky)' : ch === 'Existing customers' ? '#8aa0b6' : ['Source not captured', 'Not yet sorted', 'Before tracking'].includes(ch) ? '#cfd9e3' : 'var(--c5)';
   const hb = bySrc.map(([ch, v]) => `<div class="hb${ch === 'Existing customers' ? '' : ' open'}"${ch === 'Existing customers' ? '' : ` data-open="credited|${esc(ch)}" tabindex="0"`}><span>${esc(ch)}</span><div><i style="width:${(v / (bySrc[0][1] || 1) * 100).toFixed(1)}%;background:${srcColor(ch)}"></i></div><b>${fmt$(v)}</b></div>`).join('');
   const mos = monthsIn(D.days[Math.max(0, D.days.length - 365)], D.meta.today).filter((m) => m >= D.marketingStart.slice(0, 7));
   const spM = (m) => { let x = 0; D.days.forEach((d, i) => { if (d.startsWith(m)) x += D.daily.spend['Google Ads'][i] + D.daily.spend.Meta[i]; }); return x + (D.lsa[m] || 0); };
