@@ -117,8 +117,8 @@
     20
   ],
   "flow_channels": {
-    "_note": "start = first day GHL tracked leads (the sub-account's first contact). Customers whose first job falls between marketing_start and this date have no GHL record and show as 'Before tracking', not 'Source not captured'. ads = the paid channels Flow runs.",
-    "start": "2026-05-13",
+    "_note": "start = when the marketing program began. Customers with no lead source whose first Housecall Pro record is before this date show as 'Before tracking' rather than 'Source not captured'. ads = the paid channels Flow runs.",
+    "start": "2026-04-01",
     "ads": [
       "LSA",
       "Google Ads",
@@ -144,7 +144,7 @@
     "sent-to-hcp"
   ],
   "source_values": {
-    "_note": "Every source value GHL, staff or Housecall Pro record, mapped to a channel. Matching ignores case and punctuation. A value set to null, or not listed, shows as 'Not yet sorted' with the value until someone maps it. Channels: LSA, Google Ads, Meta, Google listings, Google, not specified, Website, Referral, Past customer, Other sources. Not a lead: HCP sync, Imported list, Text campaign, exclude.",
+    "_note": "Every source value GHL, staff or Housecall Pro record, mapped to a channel. Matching ignores case and punctuation. A value set to null, or not listed, shows as 'Not yet sorted' with the value until someone maps it. Channels: LSA, Google Ads, Meta, Google listings, Google, not specified, Website, Referral, Past customer, Home warranty, Property management, Other sources. Not a lead: HCP sync, Imported list, Text campaign, exclude.",
     "Google LSA Call": "LSA",
     "LSA": "LSA",
     "Google LSA": "LSA",
@@ -236,7 +236,21 @@
     "Facebook Ads Lead": "Meta",
     "Google Ads Lead": "Google Ads",
     "Phone": null,
-    "Call": null
+    "Call": null,
+    "Google Local Services": "LSA",
+    "Google Organic - Crestwood": "Google listings",
+    "Google AI": "Google, not specified",
+    "Chat GPT": "Website",
+    "Website Builder": "Website",
+    "Angi's": "Other sources",
+    "Angis": "Other sources",
+    "Home Show - Oak Lawn": "Other sources",
+    "Home Warranty": "Home warranty",
+    "Quality HVAC Solutions": "Google listings",
+    "CD Maintenance": "Referral",
+    "Bill Uznanski": "Referral",
+    "Darwin homes": "Property management",
+    "Darwin Homes": "Property management"
   },
   "hcp_import_threshold": 40
 }

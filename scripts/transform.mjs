@@ -190,6 +190,14 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     const add = (m, k) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(o); };
     add(gByPhone, phone10(c.phone), o); add(gByEmail, email(c.email), o);
   }
+  // Meta lead forms that reached Housecall Pro at all (any customer with the same phone or email)
+  const metaFormReach = (() => {
+    const hk = new Set(); for (const p of people.values()) { for (const ph of p.keys.ph) hk.add(contactKey(ph, FORM_SALT)); if (p.keys.em) hk.add(contactKey(p.keys.em, FORM_SALT)); }
+    const forms = zeros(), reached = zeros();
+    for (const f of metaForms || []) { const d = localDay(f.created_time); put(forms, d); if ((f.ph && hk.has(f.ph)) || (f.em && hk.has(f.em))) put(reached, d); }
+    return { forms, reached };
+  })();
+  { const a = metaFormReach.forms.reduce((x, y) => x + y, 0), b = metaFormReach.reached.reduce((x, y) => x + y, 0); if (a) notes.push(`Meta lead forms: ${a} on file, ${b} found in Housecall Pro by phone or email, ${a - b} not found.`); }
   const ghlFor = (p) => {
     if (!HIST || !p.created || p.created > HIST) return null;
     const c = [...p.keys.ph.flatMap((x) => gByPhone.get(x) || []), ...(gByEmail.get(p.keys.em) || [])]
@@ -342,6 +350,15 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   const lsaWin = {}, lsaLeads = {};
   for (const x of win.gads || []) { if (lsaRe.test(x.campaign || '')) { const m = month(x.date); lsaWin[m] = (lsaWin[m] || 0) + num(x.spend); lsaLeads[m] = (lsaLeads[m] || 0) + num(x.conversions); continue; } if (ex.test(x.campaign || '')) continue; put(spend['Google Ads'], x.date, num(x.spend)); put(clicks['Google Ads'], x.date, num(x.clicks)); if (num(x.spend) > 0 && (!lastSpend['Google Ads'] || x.date > lastSpend['Google Ads'])) lastSpend['Google Ads'] = x.date; }
   for (const x of win.meta || []) { if (ex.test(x.campaign || '')) continue; put(spend.Meta, x.date, num(x.spend)); put(clicks.Meta, x.date, num(x.clicks)); if (num(x.spend) > 0 && (!lastSpend.Meta || x.date > lastSpend.Meta)) lastSpend.Meta = x.date; }
+  // Leads as each ad platform reports them (Windsor). Many never reach Housecall Pro, so the page shows both.
+  const platformLeads = { 'Google Ads': zeros(), Meta: zeros(), LSA: zeros() };
+  for (const x of win.gads || []) { const v = num(x.conversions); if (!v) continue; if (lsaRe.test(x.campaign || '')) put(platformLeads.LSA, x.date, v); else if (!ex.test(x.campaign || '')) put(platformLeads['Google Ads'], x.date, v); }
+  for (const x of win.meta || []) { if (ex.test(x.campaign || '')) continue; put(platformLeads.Meta, x.date, Math.max(num(x.actions_lead), num(x.actions_onsite_conversion_lead_grouped)) + num(x.actions_click_to_call_call_confirm)); }
+  for (const k of Object.keys(platformLeads)) {
+    platformLeads[k] = platformLeads[k].map((v) => Math.round(v));
+    // no rows at all means the feed lacks the field, not zero leads: fall back to the Housecall Pro count on the page
+    if (!platformLeads[k].some(Boolean)) { delete platformLeads[k]; notes.push(`${k}: the ad platform reported no leads in Windsor, so the page shows Housecall Pro leads for it.`); }
+  }
   const metaCamp = (win.meta || []).reduce((s, x) => s + num(x.spend), 0);
   const metaAll = (win.metaTotal || []).reduce((s, x) => s + num(x.spend), 0);
   if (metaAll && Math.abs(metaAll - metaCamp) / metaAll > 0.05) notes.push(`Meta campaign rows ($${metaCamp.toFixed(0)}) differ from account total ($${metaAll.toFixed(0)}); check campaign coverage.`);
@@ -493,7 +510,8 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   return {
     meta: { name: config.name, generated: new Date().toISOString(), today, tz, from, adsActive: config.ads_active, routingFix: fix, messageWindow: config.ghl.message_window_days, gbpLag: config.windsor.gbp_lag_days, notes, missingLsa, lastSpend },
     days, types: TYPES, channels: LEAD_CHANNELS, paid: PAID,
-    daily: { rev, cnt, newCustomers, leads: leadsDaily, calls, spend, clicks, revBy, newBy },
+    daily: { rev, cnt, newCustomers, leads: leadsDaily, platformLeads, calls, spend, clicks, revBy, newBy },
+    metaFormReach,
     sources: SOURCES, marketingStart: start, trackingStart: trackStart, matching: match, checks,
     audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
     lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: lsaLeads, cohorts, custCohorts, attribution: how, listings, rankings,

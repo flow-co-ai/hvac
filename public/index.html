@@ -562,13 +562,15 @@ function mkt(rg) {
   const z = { customers: 0, jobs: 0, revenue: 0 };
   // Leads and new customers use the same days as the range, from the same lists the drawers show, so a row and its drawer always agree.
   const custIn = (ch) => { const C = D.lists.credited.filter((x) => x.src === ch && inR(x.first, rg)); return { customers: C.length, jobs: C.reduce((a, x) => a + x.jobs, 0), revenue: C.reduce((a, x) => a + x.rev, 0) }; };
-  const rows = D.channels.map((ch) => ({ ch, paid: D.paid.includes(ch), s: D.paid.includes(ch) ? sp[ch] : undefined, leads: S(D.daily.leads[ch], rg), ...custIn(ch) }));
+  // Leads: what the ad platform reports for paid channels (many never reach Housecall Pro); for other sources, the HCP leads.
+  const PL = D.daily.platformLeads || {};
+  const rows = D.channels.map((ch) => { const paidCh = D.paid.includes(ch), hcp = S(D.daily.leads[ch], rg); return { ch, paid: paidCh, s: paidCh ? sp[ch] : undefined, leads: paidCh && PL[ch] ? S(PL[ch], rg) : hcp, hcp, ...custIn(ch) }; });
   const paid = rows.filter((r) => r.paid), other = rows.filter((r) => !r.paid && (r.leads || r.customers));
   const priced = paid.filter((r) => r.s != null);
-  const T = paid.reduce((a, r) => ({ s: a.s + (r.s || 0), leads: a.leads + r.leads, customers: a.customers + r.customers, revenue: a.revenue + r.revenue }), { s: 0, leads: 0, customers: 0, revenue: 0 });
+  const T = paid.reduce((a, r) => ({ s: a.s + (r.s || 0), leads: a.leads + r.leads, hcp: a.hcp + r.hcp, customers: a.customers + r.customers, revenue: a.revenue + r.revenue }), { s: 0, leads: 0, hcp: 0, customers: 0, revenue: 0 });
   const roiRev = priced.reduce((x, r) => x + r.revenue, 0), roi = T.s ? roiRev / T.s : null;
   const ret = (r) => r.s ? `<span class="pill ${r.revenue >= r.s ? 'up' : r.revenue ? 'adj' : 'n'}">${(r.revenue / r.s).toFixed(1)}×</span>` : '—';
-  const row = (r) => `<tr class="open" data-open="channel|${esc(r.ch)}" tabindex="0"><td>${esc(r.ch)}</td><td>${!r.paid ? '—' : r.s == null ? 'Not entered' : fmt$(r.s)}</td><td>${fmtN(r.leads)}</td><td>${r.paid && r.s && r.leads ? fmt$(r.s / r.leads) : '—'}</td><td>${fmtN(r.customers)}</td><td>${r.paid && r.s && r.customers ? fmt$(r.s / r.customers) : '—'}</td><td>${fmt$(r.revenue)}</td><td>${r.paid && r.s != null ? ret(r) : '—'}</td></tr>`;
+  const row = (r) => `<tr class="open" data-open="channel|${esc(r.ch)}" tabindex="0"><td>${esc(r.ch)}</td><td>${!r.paid ? '—' : r.s == null ? 'Not entered' : fmt$(r.s)}</td><td>${fmtN(r.leads)}</td><td>${r.paid && r.s && r.leads ? fmt$(r.s / r.leads) : '—'}</td><td>${fmtN(r.hcp)}</td><td>${fmtN(r.customers)}</td><td>${r.paid && r.s && r.customers ? fmt$(r.s / r.customers) : '—'}</td><td>${fmt$(r.revenue)}</td><td>${r.paid && r.s != null ? ret(r) : '—'}</td></tr>`;
   // revenue in the range by source, from every completed job
   const bySrc = D.sources.map((ch, k) => [ch, S(D.daily.revBy[ch], rg)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const allRev = bySrc.reduce((a, x) => a + x[1], 0), mktRev = bySrc.filter(([ch]) => !['Existing customers', 'Source not captured', 'Not yet sorted', 'Before tracking'].includes(ch)).reduce((a, x) => a + x[1], 0);
@@ -599,6 +601,7 @@ function mkt(rg) {
   const head = !T.customers && T.leads ? `${fmtN(T.leads)} leads from ads ${rg.short.replace(/^in /, 'in ')}, ${fmtN(bookedAds)} with a job booked so far.` : roi != null && roiRev ? `Customers from ${who} have paid ${fmt$(roiRev)} so far, ${roi.toFixed(1)}× what ${priced.length < paid.length ? 'those ads' : 'the ads'} cost.` : `${fmtN(T.customers)} new customers came from ads.`;
   return `<h2 class="head">${esc(head)}</h2>
   <ul class="brief">
+    ${T.leads ? `<li class="${T.hcp >= T.leads * 0.7 ? 'good' : 'adj'}">The ad platforms reported ${fmtN(T.leads)} leads ${rg.short}; ${fmtN(T.hcp)} of them show up in Housecall Pro with an ad lead source. ${(() => { const mf = D.metaFormReach; if (!mf) return ''; const a = S(mf.forms, rg), b = S(mf.reached, rg); return a ? `Of ${fmtN(a)} Meta form fills, ${fmtN(b)} have a customer record in Housecall Pro.` : ''; })()}</li>` : ''}
     ${loT ? (() => { const all = Object.values(loT).reduce((x, y) => x + y, 0); return all ? `<li class="adj">Of ${fmtN(all)} ad leads in the last 90 days, ${fmtN((loT['Job done'] || 0) + (loT['Job booked, not done'] || 0))} have a job booked and ${fmtN(loT['No job or estimate yet'] || 0)} have no job or estimate yet. The Leads section below shows each one.</li>` : ''; })() : ''}
     <li>Revenue is completed jobs in Housecall Pro. Each new customer is matched to the lead that came in before their first job.</li>
     ${newTot ? `<li class="${a.not_captured / newTot > 0.3 ? 'adj' : ''}">Since ${fmtDate(D.marketingStart)}, ${pct(1 - a.not_captured / newTot)} of new customers were matched to a source. The rest are counted but credited to no channel.</li>` : ''}
@@ -607,16 +610,16 @@ function mkt(rg) {
   </ul>
   <div class="stats">
     ${stat('Ad spend', fmt$(T.s), priced.length < paid.length ? 'Google Ads and Meta' : 'Google Ads, Meta and LSA', null)}
-    ${stat('Leads from ads', fmtN(T.leads), T.leads && T.s ? fmt$(T.s / T.leads) + ' per lead' : '', null)}
+    ${stat('Leads from ads', fmtN(T.leads), `${fmtN(T.hcp)} reached Housecall Pro`, null)}
     ${stat('New customers from ads', fmtN(T.customers), T.customers && T.s ? fmt$(T.s / T.customers) + ' per customer' : '', null, null, 'credited|ads')}
     ${stat('Paid so far', fmt$(T.revenue), 'by those customers', null)}
     ${stat('Return on spend', roi == null ? '—' : roi.toFixed(1) + '×', priced.length < paid.length ? 'LSA left out until entered' : '', null)}
   </div>
   <div class="grid">
-    <div class="panel s12"><div class="phead"><h3>Results by channel</h3><button class="linkbtn" data-open="credited">Check every match</button></div><p class="sub">Click a channel to see its leads and its new customers, how each was matched, and links to Housecall Pro and GoHighLevel. Leads that came in and customers whose first job was in this range (${esc(rg.label)}). Paid so far counts every completed job from those customers.</p>
-      <div class="tbl"><table><thead><tr><th>Channel</th><th>Spent</th><th>Leads</th><th>Per lead</th><th>New customers</th><th>Per customer</th><th>Paid so far</th><th>Return</th></tr></thead><tbody>
+    <div class="panel s12"><div class="phead"><h3>Results by channel</h3><button class="linkbtn" data-open="credited">Check every match</button></div><p class="sub">Leads are what each ad platform reports (calls and forms); In Housecall Pro is how many of them became a customer record there, by lead source. Click a channel to see those Housecall Pro leads and the new customers, with links. Range: ${esc(rg.label)}. Paid so far counts every completed job from those customers.</p>
+      <div class="tbl"><table><thead><tr><th>Channel</th><th>Spent</th><th>Leads</th><th>Per lead</th><th>In Housecall Pro</th><th>New customers</th><th>Per customer</th><th>Paid so far</th><th>Return</th></tr></thead><tbody>
       ${paid.map(row).join('')}
-      <tr class="tot"><td>Ads total</td><td>${fmt$(T.s)}</td><td>${fmtN(T.leads)}</td><td>${T.leads && T.s ? fmt$(T.s / T.leads) : '—'}</td><td>${fmtN(T.customers)}</td><td>${T.customers && T.s ? fmt$(T.s / T.customers) : '—'}</td><td>${fmt$(T.revenue)}</td><td>${roi == null ? '—' : roi.toFixed(1) + '×'}</td></tr>
+      <tr class="tot"><td>Ads total</td><td>${fmt$(T.s)}</td><td>${fmtN(T.leads)}</td><td>${T.leads && T.s ? fmt$(T.s / T.leads) : '—'}</td><td>${fmtN(T.hcp)}</td><td>${fmtN(T.customers)}</td><td>${T.customers && T.s ? fmt$(T.s / T.customers) : '—'}</td><td>${fmt$(T.revenue)}</td><td>${roi == null ? '—' : roi.toFixed(1) + '×'}</td></tr>
       ${other.length ? `<tr class="sep"><td colspan="8">Unpaid sources</td></tr>` + other.map(row).join('') : ''}
       </tbody></table></div>
       <p class="note">${Object.keys(D.lsaCharged || {}).length ? `LSA charged leads from Google: ${rg.months.map((m) => `${mLabel(m)} ${fmtN(D.lsaCharged[m] || 0)}`).join(', ')}. ` : ''}Typical HVAC cost per lead: LSA about $51, Meta tune-up offers $35–65, Google non-brand search about $149.</p></div>

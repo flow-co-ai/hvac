@@ -72,10 +72,10 @@ export function makeFixture(today) {
   for (const d of days) {
     const k = season(d);
     if (d >= '2026-04-01') {
-      gads.push({ date: d, campaign: 'LocalServicesCampaign:SystemGenerated:abc', spend: 25, clicks: 2, impressions: 50, conversions: 0.3 });
-      gads.push({ date: d, campaign: 'Heating - Exact', spend: +(40 * k * (0.6 + rnd())).toFixed(2), clicks: Math.round(4 * k * rnd()), impressions: 200 });
+      gads.push({ date: d, campaign: 'LocalServicesCampaign:SystemGenerated:abc', spend: 25, clicks: 2, impressions: 50, conversions: rnd() < 0.5 ? 1 : 0 });
+      gads.push({ date: d, campaign: 'Heating - Exact', spend: +(40 * k * (0.6 + rnd())).toFixed(2), clicks: Math.round(4 * k * rnd()), impressions: 200, conversions: rnd() < 0.6 ? 1 : 0 });
       const ms = +(18 * k * (0.6 + rnd())).toFixed(2);
-      meta.push({ date: d, campaign: 'Financing kinetic', spend: ms, clicks: Math.round(12 * rnd()), impressions: 900 });
+      meta.push({ date: d, campaign: 'Financing kinetic', spend: ms, clicks: Math.round(12 * rnd()), impressions: 900, actions_lead: rnd() < 0.7 ? 1 : 0, actions_click_to_call_call_confirm: rnd() < 0.3 ? 1 : 0 });
       metaTotal.push({ date: d, spend: ms });
     }
   }

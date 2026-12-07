@@ -59,12 +59,11 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const lines = [
     '## Data check', '',
     `Pulled: ${a.contacts} GHL contacts, ${a.opportunities} opportunities, ${a.conversations} conversations, ${a.messages} messages (${a.callMessages} call records).`, '',
-    `**Attribution of new HCP customers since ${data.marketingStart}:** phone ${at.phone}, email ${at.email}, HCP lead source ${at.hcp_field}, before GHL tracking ${at.before_tracking}, no source ${at.not_captured}. Existing customers: ${at.existing} (${at.returning} came back through a paid lead).`, '',
+    `**New HCP customers since ${data.marketingStart}:** no source ${at.not_captured}, first record before ${data.trackingStart} with no source ${at.before_tracking}. Existing customers: ${at.existing + at.imported} (${at.imported} from bulk imports, ${at.returning} came back through a paid source).`, '',
     '### Checks', '', ...(data.checks || []).map((c) => `- ${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? ` — ${c.detail}` : ''}`), '',
-    `**Waiting:** ${sn.waiting.total} counted, ${a.waitingSkipped} skipped as opt-outs or one-word replies, ${sn.waiting.older} older than 30 days.`, '',
     `**Open estimates:** ${sn.estimates.open} worth $${sn.estimates.value.toLocaleString()}.`, '',
     ...data.meta.notes.map((n) => `- ${n}`), '',
-    '### GHL source values → channel', '', '| Source value | Contacts |', '|---|---|',
+    '### HCP lead source values', '', '| Source value | Customers |', '|---|---|',
     ...a.rawSources.map(([k, v]) => `| ${String(k).replace(/\|/g, '/')} | ${v} |`),
   ];
   // Revenue by channel since marketing start (totals only, no names)
@@ -82,7 +81,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   lines.push('', `### Revenue by channel since ${data.marketingStart} (completed HCP jobs)`, '',
     '| Source | New customers | Revenue | Share | Spend | ROAS |', '|---|---|---|---|---|---|',
     ...rows, `| **All completed jobs** |  | **${usd(allRev)}** | 100% |  |  |`, '',
-    `Google Ads = Search only (LSA split out). "Returning via ads" = past customers who came back through a paid lead; their jobs after that lead, kept out of channel ROAS. "Before tracking" = first job before GHL started tracking (${data.trackingStart}). LSA spend counts only months entered in data/lsa-spend.json.`);
+    `Google Ads = Search only (LSA split out). "Returning via ads" = past customers who came back through a paid lead; their jobs after that lead, kept out of channel ROAS. "Before tracking" = first Housecall Pro record before ${data.trackingStart}, with no source. LSA spend counts only months entered in data/lsa-spend.json.`);
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
 const out = path.join(ROOT, 'public');

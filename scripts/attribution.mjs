@@ -35,6 +35,8 @@ export const CHANNELS = {
   Website: {},
   Referral: {},
   'Past customer': {},
+  'Home warranty': {},
+  'Property management': {},
   'Other sources': {},
   'Not yet sorted': {},
   'Source not captured': {},
