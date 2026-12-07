@@ -225,7 +225,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   const leadHeat = Array.from({ length: 7 }, () => new Array(24).fill(0));
   const stepCount = {}, notLeadWhy = {}, unsortedVals = new Map(), viaN = {};
   let conflictN = 0, dupes = 0, existingLeads = 0;
-  const seenKey = new Map(); const dupIds = new Set();
+  const seenKey = new Map(); const dupIds = new Set(); const repeatN = {};
   const isCredit = (ch) => ch && LEAD_CHANNELS.includes(ch) && ch !== 'Source not captured' && ch !== 'Not yet sorted';
   const how = { existing: 0, imported: 0, returning: 0, not_captured: 0, before_tracking: 0 };
 
@@ -254,6 +254,33 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
       }
     } else if (existing && [...p.jobDays, ...p.estDays].some((d) => d >= start)) existingLeads++;
     else if (A?.notLead) notLeadWhy[A.notLead] = (notLeadWhy[A.notLead] || 0) + 1;
+
+    // ---- repeat inquiries: a past customer who comes in again through a channel is a lead for that channel ----
+    // (e.g. a past customer who calls from a Meta ad, with the job's lead source set to Facebook). Records within
+    // 30 days are one inquiry. An inquiry counts only when one of its records names an acquisition channel, or a
+    // Meta form was filled in for it; plain repeat work with no source, or "Past customer", is not a lead.
+    {
+      const firstWin = existing ? null : addDays(p.created, 30);
+      const ev = p.vals.filter((v) => v.d && v.d >= from && (!firstWin || v.d > firstWin)).map((v) => ({ d: v.d, value: v.value, field: v.field }));
+      const f = formFor(p); const fd = f ? localDay(f.created_time) : null;
+      if (fd && fd >= from && (existing ? true : fd > firstWin)) ev.push({ d: fd, form: f });
+      ev.sort((a, b) => (a.d < b.d ? -1 : 1));
+      const groups = []; for (const e of ev) { const g = groups[groups.length - 1]; if (g && daysBetween(g.d, e.d) <= 30) g.ev.push(e); else groups.push({ d: e.d, ev: [e] }); }
+      for (const g of groups) {
+        let ch = null, by = null, raw = null;
+        const form = g.ev.find((e) => e.form);
+        if (form) { ch = 'Meta'; by = 'meta form'; raw = form.form.form_name || 'Meta lead form'; }
+        else for (const e of g.ev) {
+          const r = lookupValue(e.value);
+          if (!r) { unsortedVals.set(String(e.value).trim().slice(0, 60), (unsortedVals.get(String(e.value).trim().slice(0, 60)) || 0) + 1); continue; }
+          if (r.channel && LEAD_CHANNELS.includes(r.channel) && r.channel !== 'Past customer') { ch = r.channel; by = 'source value'; raw = e.value; break; }
+        }
+        if (!ch) continue;
+        repeatN[ch] = (repeatN[ch] || 0) + 1; stepCount[by] = (stepCount[by] || 0) + 1;
+        put(leadsDaily[ch], g.d); cell(month(g.d), ch).leads++;
+        if (daysBetween(g.d, today) <= 400) leadList.push({ n: p.name, d: g.d, ch, by, raw: String(raw).slice(0, 40), g: null, h: hcpLink('customer', p.id), b: p.jobDays.some((d) => d >= g.d), e: p.estDays.some((d) => d >= g.d), done: p.doneDays.some((d) => d >= g.d), ret: true });
+      }
+    }
 
     // ---- revenue ----
     if (!bc || !bc.done.length) continue;
@@ -292,6 +319,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   }
   credited.sort((a, b) => (a.first < b.first ? 1 : -1));
   notes.push(`HCP people: ${people.size} (customers ${(hcp.customers || []).length}, HCP leads ${(hcp.leads || []).length}). New leads counted: ${leadList.length} in the last 400 days. Existing customers with new jobs or estimates since ${start}: ${existingLeads}.${dupes ? ` ${dupes} duplicate customer records (same phone or email within 60 days) counted once.` : ''}`);
+  if (Object.keys(repeatN).length) notes.push(`Past customers who came in again through a channel (counted as leads for it, not as new customers): ${Object.entries(repeatN).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
   notes.push(`How lead sources were decided: ${Object.entries(stepCount).map(([k, v]) => `${k} ${v}`).join(', ') || 'none yet'}. ${conflictN} leads had evidence pointing to another channel (the earlier step won).`);
   if (Object.keys(notLeadWhy).length) notes.push(`Not counted as leads: ${Object.entries(notLeadWhy).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
   if (unsortedVals.size) notes.push(`HCP lead sources not yet sorted (add them to source_values in config.json): ${[...unsortedVals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, v]) => `"${k}" ${v}`).join(', ')}.`);
@@ -336,7 +364,9 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   const r = { median: null, n: 0, noReply: 0 };
   const waiting = { total: 0, lt1: 0, d1_3: 0, d3p: 0, older: 0, skipped: 0 }; const waitList = [];
   const loc = ghl?.locationId || '';
-  const rawCount = new Map(); for (const p of people.values()) for (const v of p.vals.slice(0, 1)) rawCount.set(String(v.value).slice(0, 40), (rawCount.get(String(v.value).slice(0, 40)) || 0) + 1);
+  // every HCP lead source value on a customer, lead, job or estimate since the marketing start, and what it counts as
+  const rawCount = new Map();
+  for (const p of people.values()) for (const v of p.vals) { if (!v.d || v.d < start) continue; const k = String(v.value).trim().slice(0, 40); rawCount.set(k, (rawCount.get(k) || 0) + 1); }
   const match = { hcp: leadList.length }; const diag = {};
   const hcpWith = { phone: 0, email: 0 }; for (const p of people.values()) { if (p.keys.ph.length) hcpWith.phone++; if (p.keys.em) hcpWith.email++; }
   const ghlWith = { phone: 0, email: 0 };
@@ -513,7 +543,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     daily: { rev, cnt, newCustomers, leads: leadsDaily, platformLeads, calls, spend, clicks, revBy, newBy },
     metaFormReach,
     sources: SOURCES, marketingStart: start, trackingStart: trackStart, matching: match, checks,
-    audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
+    audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, v]) => { const r = lookupValue(k); return [k, v, r?.channel || (r?.form ? 'Website' : r?.skip ? 'ignored' : 'Not yet sorted')]; }), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
     lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: lsaLeads, cohorts, custCohorts, attribution: how, listings, rankings,
     snapshot: {
       waiting, link: loc ? `${config.ghl.app_base}/v2/location/${loc}/conversations/conversations` : null,

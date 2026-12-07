@@ -63,8 +63,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '### Checks', '', ...(data.checks || []).map((c) => `- ${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? ` — ${c.detail}` : ''}`), '',
     `**Open estimates:** ${sn.estimates.open} worth $${sn.estimates.value.toLocaleString()}.`, '',
     ...data.meta.notes.map((n) => `- ${n}`), '',
-    '### HCP lead source values', '', '| Source value | Customers |', '|---|---|',
-    ...a.rawSources.map(([k, v]) => `| ${String(k).replace(/\|/g, '/')} | ${v} |`),
+    `### HCP lead source values since ${data.marketingStart}`, '', 'Every lead source on a customer, lead, job or estimate, and the channel it counts as.', '', '| Source value | Records | Counted as |', '|---|---|---|',
+    ...a.rawSources.map(([k, v, ch]) => `| ${String(k).replace(/\|/g, '/')} | ${v} | ${ch} |`),
   ];
   // Revenue by channel since marketing start (totals only, no names)
   const startIdx = Math.max(0, data.days.findIndex((d) => d >= data.marketingStart));

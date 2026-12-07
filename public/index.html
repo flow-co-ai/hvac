@@ -736,7 +736,7 @@ const LISTS = {
   leads(arg, rg) {
     const items = D.lists.leads.filter((x) => inR(x.d, rg) && (!arg || x.ch === arg));
     return { title: arg ? `Leads from ${arg}` : 'New leads', sub: `${rg.label}. Booked means a Housecall Pro job was created after the lead came in.`, items, count2: ['booked', items.filter((x) => x.b).length],
-      row: (x) => `<div class="di"><div class="nm">${esc(x.n)}${arg ? '' : `<span class="tag">${esc(x.ch)}</span>`}</div><div class="vl"><span class="tag ${x.b ? 'ok' : ''}">${x.b ? 'Booked' : 'Not booked'}</span></div><div class="mt">Came in ${fmtDate(x.d)}. Source: ${esc(x.raw)}.</div>${links(x.h, x.g, 'GHL contact')}</div>` };
+      row: (x) => `<div class="di"><div class="nm">${esc(x.n)}${arg ? '' : `<span class="tag">${esc(x.ch)}</span>`}</div><div class="vl"><span class="tag ${x.b ? 'ok' : ''}">${x.b ? 'Booked' : 'Not booked'}</span></div><div class="mt">Came in ${fmtDate(x.d)}${x.ret ? ', a past customer coming back' : ''}. Source: ${esc(x.raw)}.</div>${links(x.h, x.g, 'GHL contact')}</div>` };
   },
   waiting() {
     const items = D.lists.waiting;
