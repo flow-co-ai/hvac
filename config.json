@@ -43,8 +43,8 @@
       {
         "id": "locations/935628167137586436",
         "name": "Fibid Heating & Air Conditioning",
-        "area": "",
-        "_moved": "Set \"moved\": \"YYYY-MM-DD\" once the Burr Ridge address is live on Google."
+        "area": "Burr Ridge",
+        "_moved": "Add \"moved\": \"YYYY-MM-DD\" (the day the Burr Ridge address went live) to label the move on the card."
       },
       {
         "id": "locations/9013300148944922826",
@@ -257,7 +257,11 @@
     "CD Maintenance": "Referral",
     "Bill Uznanski": "Referral",
     "Darwin homes": "Property management",
-    "Darwin Homes": "Property management"
+    "Darwin Homes": "Property management",
+    "Google Organic - Burr Ridge": "Google listings",
+    "Google Organic – Burr Ridge": "Google listings",
+    "Google Organic - Homer Glen": "Google listings",
+    "Google Organic – Homer Glen": "Google listings"
   },
   "hcp_import_threshold": 40,
   "monday": {
