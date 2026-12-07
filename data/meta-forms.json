@@ -1,0 +1,635 @@
+{
+ "note": "Meta lead-form rows kept past the Meta 90-day limit. Phone and email are salted hashes.",
+ "rows": [
+  {
+   "id": "1951404595540041",
+   "created_time": "2026-09-13T07:05:46+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Finance",
+   "form_name": "Get Estimate",
+   "ph": "b3520c91c493c109322c9339",
+   "em": "a0b9f105ca1acb7f41b0971d"
+  },
+  {
+   "id": "1835567014286646",
+   "created_time": "2026-09-17T17:03:56+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Low Monthly",
+   "form_name": "Get Estimate",
+   "ph": "72f393cdaf105ceebbbbdf38",
+   "em": "10f708799cc28a8cc27f16c1"
+  },
+  {
+   "id": "1809241403551615",
+   "created_time": "2026-09-25T01:40:36+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Finance",
+   "form_name": "Get Estimate",
+   "ph": "307a8e8c5209db74dec4a519",
+   "em": "bcbdf158769f6e9f570319d4"
+  },
+  {
+   "id": "1438273915030347",
+   "created_time": "2026-09-29T06:35:01+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d3c80ac4b8f50cb84602e0e7",
+   "em": "ea6fcdfe63b4acc70df187e1"
+  },
+  {
+   "id": "2630907334006950",
+   "created_time": "2026-09-29T12:54:32+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "f8d23045a5c93162ed7aaf7b",
+   "em": "5b1ccc92d1f9fea11cf5c251"
+  },
+  {
+   "id": "1088101290783261",
+   "created_time": "2026-09-29T20:09:50+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "588e4fa97e5d0d36eeffb780",
+   "em": "10f708799cc28a8cc27f16c1"
+  },
+  {
+   "id": "1401486538189553",
+   "created_time": "2026-09-29T20:20:11+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "035f097e89d9608a54d51567",
+   "em": "2d5c436882847524bb4f943a"
+  },
+  {
+   "id": "1148983447457349",
+   "created_time": "2026-09-30T00:30:21+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d76bbd2cd7db5311c69f475c",
+   "em": "3c353fc97a98e747da051ccb"
+  },
+  {
+   "id": "2189640071649073",
+   "created_time": "2026-09-30T20:49:05+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "64bf85c8b05daa836ac0f0be",
+   "em": "d36e04797e7252a976a9c95d"
+  },
+  {
+   "id": "942631005120763",
+   "created_time": "2026-10-01T03:26:38+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "73c23f51d3571f932e6b41e7",
+   "em": "12698ee2e203a478901e605b"
+  },
+  {
+   "id": "1771996864001813",
+   "created_time": "2026-10-01T05:45:06+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "09161acc0fd64bb2b7dbcf77",
+   "em": "c177e34bed680c15e83b2215"
+  },
+  {
+   "id": "1091914087034005",
+   "created_time": "2026-10-01T10:52:33+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "cae04c53549622b0375e0fba",
+   "em": "bc5875adb23c51980235abdc"
+  },
+  {
+   "id": "1642968974023227",
+   "created_time": "2026-10-01T16:51:35+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "8e1ca8d3a92553d5e457564c",
+   "em": "ccfe97f1575f2d8c4adb3ab0"
+  },
+  {
+   "id": "1084250201054089",
+   "created_time": "2026-10-02T05:48:20+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "f2b1c55679c92003badaf4d4",
+   "em": "28ce22ceb69907017ef59859"
+  },
+  {
+   "id": "3000704590271432",
+   "created_time": "2026-10-02T11:30:42+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "705a9bc8bc99adc52bc927ba",
+   "em": "4169fa00bbe4c0464dc71fbd"
+  },
+  {
+   "id": "2349287582508041",
+   "created_time": "2026-10-03T02:06:28+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "952fd22fccfee52f61ca7cf6",
+   "em": "bfece2d9999c194d2cf50d79"
+  },
+  {
+   "id": "2748978008833470",
+   "created_time": "2026-10-04T11:24:32+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "f6a01578b1ed6a87fdaf950a",
+   "em": "1c259346cc199e3b93708941"
+  },
+  {
+   "id": "1141279591657050",
+   "created_time": "2026-10-15T14:04:44+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "ccd336ceb1833da2272abc0d",
+   "em": "c8695287560be3c9ce15fbb3"
+  },
+  {
+   "id": "1423270136625219",
+   "created_time": "2026-10-16T18:23:43+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "f839b9b72223b5d84f74d379",
+   "em": "a2a20688bb5319007047b41f"
+  },
+  {
+   "id": "845495391975569",
+   "created_time": "2026-10-16T20:10:29+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "c5282d1d3f4e09ba525801ff",
+   "em": "ab7c8bda46816ca422535a03"
+  },
+  {
+   "id": "4164490650515632",
+   "created_time": "2026-10-16T22:24:24+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "1baa1dca1f041c9e205afbc1",
+   "em": "56e0b723aa4c912d017e4fcd"
+  },
+  {
+   "id": "4639536516301706",
+   "created_time": "2026-10-17T00:00:38+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "2b089809ef192e750afee295",
+   "em": "f7cf445624f990644d8c024a"
+  },
+  {
+   "id": "1128928932979140",
+   "created_time": "2026-10-17T00:49:47+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "2b855f52a2a41d3404fcf091",
+   "em": "eac72983df97fa9449e5cd89"
+  },
+  {
+   "id": "1068557432474761",
+   "created_time": "2026-10-17T12:19:01+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "69cd5bd5c5efb0a38f0ada5a",
+   "em": "8bf2723266c97d09c7eea366"
+  },
+  {
+   "id": "1151775084185576",
+   "created_time": "2026-10-17T12:21:22+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "007aecfc494d7acb20ef04e0",
+   "em": "1198028350ce94fae3ea7183"
+  },
+  {
+   "id": "1781743439715651",
+   "created_time": "2026-10-17T23:52:34+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "5b14872ee5d25ed81afdada6",
+   "em": "79737aa9dd5bda0af7309261"
+  },
+  {
+   "id": "2149296669280277",
+   "created_time": "2026-10-18T14:25:06+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "4896e1e66d2523fe91c28afc",
+   "em": "aedbacc5644c93b47ccae739"
+  },
+  {
+   "id": "1829853088040060",
+   "created_time": "2026-10-18T21:25:20+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d78c91c53cf6bd8dbb4c381d",
+   "em": "ddeb0edf9f516eb1d9c4f327"
+  },
+  {
+   "id": "1594315479116710",
+   "created_time": "2026-10-19T04:43:19+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d8da0c63c56b0bc51c08daa3",
+   "em": "c6970d395d4b9eece827cb54"
+  },
+  {
+   "id": "1799893727987252",
+   "created_time": "2026-10-19T06:42:11+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "08faa554763cc6f195bfaa40",
+   "em": "0657c358beb6205ee9cf7544"
+  },
+  {
+   "id": "2043640039627899",
+   "created_time": "2026-10-19T08:35:55+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "5e334cb7868888f313678b94",
+   "em": "822d34ec482c2b6ac42728bd"
+  },
+  {
+   "id": "1581656786512933",
+   "created_time": "2026-10-19T18:02:55+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "2b537d3c8bbb81492a873efb",
+   "em": "3efe266f50269c6ea70f1875"
+  },
+  {
+   "id": "1819112832564990",
+   "created_time": "2026-10-20T07:13:51+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d5af1180411d58754fedd1a7",
+   "em": "79c969ebba3691441630a1f6"
+  },
+  {
+   "id": "1096557693355138",
+   "created_time": "2026-10-21T02:59:11+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "3b6b0b8500728b12c68d70a8",
+   "em": "fbfddcc547326a3d18547048"
+  },
+  {
+   "id": "1679408937142266",
+   "created_time": "2026-10-22T09:52:05+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "21466065b869346a301aa3f0",
+   "em": "aef4fbcd3391e25550e3c30d"
+  },
+  {
+   "id": "29779710918296673",
+   "created_time": "2026-10-23T00:38:48+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "9cc69c090d33dccabbbf6dd4",
+   "em": "699e1e025d6f28211ed5a74a"
+  },
+  {
+   "id": "3111872222503593",
+   "created_time": "2026-10-24T03:56:23+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "18c61ba3020edeef39ad62ae",
+   "em": "a9fb0b63d56c149dd486dbab"
+  },
+  {
+   "id": "2251361412102755",
+   "created_time": "2026-10-24T12:02:33+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "a8277a6104a6b85201036f2a",
+   "em": "9d2ffbb7ba28ab97d4449e75"
+  },
+  {
+   "id": "1132618145889479",
+   "created_time": "2026-10-24T12:06:48+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "6926d540c75c448b43910232",
+   "em": "ba3e9a355e8391e2dcf54fc2"
+  },
+  {
+   "id": "2519914261850602",
+   "created_time": "2026-10-25T02:54:50+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "f6db43eb2b794bdd8513859b",
+   "em": "5577da8220d842fe77dcb8b6"
+  },
+  {
+   "id": "1898074627845561",
+   "created_time": "2026-10-25T14:59:40+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "8539a1f961743b8971bdcc12",
+   "em": "c006e642c66209d952f5b56e"
+  },
+  {
+   "id": "2297883754106884",
+   "created_time": "2026-10-25T20:16:42+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "abc443cebbb82c9a7879fec2",
+   "em": "1eed92c6e2f30a423de3f39d"
+  },
+  {
+   "id": "1870089337516556",
+   "created_time": "2026-10-26T02:57:12+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "496396dfa77091a61a32dc7f",
+   "em": "d8dd2e78eb254ab746e5330c"
+  },
+  {
+   "id": "2315752089245102",
+   "created_time": "2026-10-26T12:10:41+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "1f13ceffbf6f5b322f58f77f",
+   "em": "e8e7aa4037a549b6587c3b77"
+  },
+  {
+   "id": "979213821912448",
+   "created_time": "2026-10-29T01:17:06+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "ffcefa877fba4854a679f320",
+   "em": "515ecd8d49100aedeb98d8b0"
+  },
+  {
+   "id": "1768352467758133",
+   "created_time": "2026-10-29T01:30:02+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "bca4a5d27a3aa78cd68371fb",
+   "em": "7c7340d833ab9f94c5c6617e"
+  },
+  {
+   "id": "1148507607612422",
+   "created_time": "2026-10-29T20:05:29+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "3ebc8ef945cbfd234a38585f",
+   "em": "b68ad6b022340ec569736d59"
+  },
+  {
+   "id": "2083820908918941",
+   "created_time": "2026-11-02T13:00:25+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "9f5ea051bc77838ba35a702a",
+   "em": "306ba3998686319374048b28"
+  },
+  {
+   "id": "1677873060396791",
+   "created_time": "2026-11-03T00:32:46+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "ac78ccc1bcda7e7ef7d4d119",
+   "em": "154af2424b1e4a33fc298cc5"
+  },
+  {
+   "id": "1449635257267306",
+   "created_time": "2026-11-03T18:43:35+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "4bffcaee0d7093db07b8e2d5",
+   "em": "cf8f9e947b6c5f7e701bb8be"
+  },
+  {
+   "id": "1712945110436044",
+   "created_time": "2026-11-07T03:12:26+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "7a254dc50d36e6d67504e144",
+   "em": "26894f053c81363c0cdb414d"
+  },
+  {
+   "id": "1928910444943333",
+   "created_time": "2026-11-07T15:40:16+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "c7a086e8000e7e21df233b20",
+   "em": "3582299c664c26abbb4af8af"
+  },
+  {
+   "id": "2676561096113371",
+   "created_time": "2026-11-08T14:08:02+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "c0f66f8873dde842e1c4090b",
+   "em": "2d6f6382bd248e845aca4e8a"
+  },
+  {
+   "id": "1510712237786706",
+   "created_time": "2026-11-09T11:34:33+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "c140a15b1cfb52f7a138d2c2",
+   "em": "616f9bb036aa5947e7f65a67"
+  },
+  {
+   "id": "1158523153786718",
+   "created_time": "2026-11-15T20:49:42+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "1fc971da03e072aa0ac77c9f",
+   "em": "b652ab827f706f14341c0dff"
+  },
+  {
+   "id": "1624011158749797",
+   "created_time": "2026-11-16T20:40:14+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "94552445e0e8ca73bed76bae",
+   "em": "b4a3a7282ed3d4cbd02d6fff"
+  },
+  {
+   "id": "1638970114366162",
+   "created_time": "2026-11-17T19:30:22+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "71591906bbb2338db70bd229",
+   "em": "0bae00ab1287e0f3ca79c6fe"
+  },
+  {
+   "id": "2362254254537687",
+   "created_time": "2026-11-18T01:18:24+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "0b27d6f6cab434a5e2df8cb5",
+   "em": "bfc4cc05182c3d9d0d6ac831"
+  },
+  {
+   "id": "2239106013618515",
+   "created_time": "2026-11-18T07:08:09+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "ed19e44728ad51928cc22dcb",
+   "em": "aa454d19739d3cced1867012"
+  },
+  {
+   "id": "3535026916677425",
+   "created_time": "2026-11-18T20:49:27+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "fa12e17bccabf3b7180727d1",
+   "em": "f4c96bf9f78744f84244f062"
+  },
+  {
+   "id": "2156421298319262",
+   "created_time": "2026-11-19T06:11:18+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "436a49599d002bbe3113a369",
+   "em": "117bed6fbbb25bffe41402e3"
+  },
+  {
+   "id": "29451072247858288",
+   "created_time": "2026-11-22T13:46:05+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "chicago winter",
+   "form_name": "Furnace Form",
+   "ph": "db050d385ef5fb414f2d360e",
+   "em": "668d3292f6d61e379b60e1c2"
+  },
+  {
+   "id": "1655112079323262",
+   "created_time": "2026-11-23T00:38:06+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "chicago winter",
+   "form_name": "Furnace Form",
+   "ph": "ccea67a24fd9b62f710de485",
+   "em": "e930eeff9b23260c62e6893d"
+  },
+  {
+   "id": "2007735593699328",
+   "created_time": "2026-11-23T05:58:48+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "1a106b7b7a02792da00c3257",
+   "em": "02af4d31097ec1ea763556ff"
+  },
+  {
+   "id": "2176673862944583",
+   "created_time": "2026-11-24T03:12:24+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "899bd8e7e790cadb9729512a",
+   "em": "2e974d2a81bdd3c75de98d24"
+  },
+  {
+   "id": "1177980491418884",
+   "created_time": "2026-11-24T13:59:24+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "a44a2846d99f5179f7d5b302",
+   "em": "355ee16912899a55fbb43127"
+  },
+  {
+   "id": "1191692586759140",
+   "created_time": "2026-11-28T23:26:06+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "ce24bd790f45b9ef3bdc286c",
+   "em": "0b5cd9232854ee2427d6f038"
+  },
+  {
+   "id": "1168999349409106",
+   "created_time": "2026-12-01T22:32:59+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "381b801cfbe42013a84a3af9",
+   "em": "26816a2af1477aae8727b64f"
+  },
+  {
+   "id": "2598005047342774",
+   "created_time": "2026-12-04T18:41:37+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "b914b201ff15f8584bdc8fee",
+   "em": "0e194770da30dee28fa7bd16"
+  },
+  {
+   "id": "1475753843889813",
+   "created_time": "2026-12-07T12:15:45+0000",
+   "campaign": "BWS - Installation - Instant-Form",
+   "ad_name": "Furnace Ads-2",
+   "form_name": "Furnace Form",
+   "ph": "d69acad5d9a2fe4eed6ac763",
+   "em": "62b6b253b895198566de35e3"
+  }
+ ]
+}
