@@ -42,7 +42,7 @@ export const HCP_BASE = HCP;
 // link templates come from config so they can match the account's real web addresses
 const hcpLink = (kind, id) => { const tpl = config.hcp.links?.[kind]; return tpl && id ? tpl.replace('{id}', encodeURIComponent(id)) : null; };
 
-export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForms = [] }) {
+export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForms = [], formNames = {} }) {
   ghl = ghl || {}; // GoHighLevel is optional: history and the texting campaign only
   const tz = config.timezone;
   const from = config.history_start;
@@ -194,10 +194,16 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
   const metaFormReach = (() => {
     const hk = new Set(); for (const p of people.values()) { for (const ph of p.keys.ph) hk.add(contactKey(ph, FORM_SALT)); if (p.keys.em) hk.add(contactKey(p.keys.em, FORM_SALT)); }
     const forms = zeros(), reached = zeros();
-    for (const f of metaForms || []) { const d = localDay(f.created_time); put(forms, d); if ((f.ph && hk.has(f.ph)) || (f.em && hk.has(f.em))) put(reached, d); }
-    return { forms, reached };
+    const byKey = new Map(); for (const p of people.values()) { for (const ph of p.keys.ph) byKey.set(contactKey(ph, FORM_SALT), p); if (p.keys.em) byKey.set(contactKey(p.keys.em, FORM_SALT), p); }
+    const list = [];
+    for (const f of metaForms || []) {
+      const d = localDay(f.created_time); put(forms, d);
+      const p = (f.ph && byKey.get(f.ph)) || (f.em && byKey.get(f.em)) || null; if (p) put(reached, d);
+      list.push({ n: formNames[f.id] || 'Name not kept', d, form: f.form_name || '', ad: f.ad_name || '', camp: f.campaign || '', h: p ? hcpLink('customer', p.id) : null, inHcp: !!p, noContact: !f.ph && !f.em });
+    }
+    return { forms, reached, list: list.sort((a, b) => (a.d < b.d ? 1 : -1)) };
   })();
-  { const a = metaFormReach.forms.reduce((x, y) => x + y, 0), b = metaFormReach.reached.reduce((x, y) => x + y, 0); if (a) notes.push(`Meta lead forms: ${a} on file, ${b} found in Housecall Pro by phone or email, ${a - b} not found.`); }
+  { const a = metaFormReach.forms.reduce((x, y) => x + y, 0), b = metaFormReach.reached.reduce((x, y) => x + y, 0); if (a) notes.push(`Meta lead forms: ${a} on file, ${b} found in Housecall Pro by phone or email, ${a - b} not found${metaFormReach.list.filter((x) => x.noContact).length ? ` (${metaFormReach.list.filter((x) => x.noContact).length} had no phone or email to match on)` : ''}.`); }
   const ghlFor = (p) => {
     if (!HIST || !p.created || p.created > HIST) return null;
     const c = [...p.keys.ph.flatMap((x) => gByPhone.get(x) || []), ...(gByEmail.get(p.keys.em) || [])]
@@ -541,7 +547,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     meta: { name: config.name, generated: new Date().toISOString(), today, tz, from, adsActive: config.ads_active, routingFix: fix, messageWindow: config.ghl.message_window_days, gbpLag: config.windsor.gbp_lag_days, notes, missingLsa, lastSpend },
     days, types: TYPES, channels: LEAD_CHANNELS, paid: PAID,
     daily: { rev, cnt, newCustomers, leads: leadsDaily, platformLeads, calls, spend, clicks, revBy, newBy },
-    metaFormReach,
+    metaFormReach: { forms: metaFormReach.forms, reached: metaFormReach.reached },
     sources: SOURCES, marketingStart: start, trackingStart: trackStart, matching: match, checks,
     audit: { rawSources: [...rawCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, v]) => { const r = lookupValue(k); return [k, v, r?.channel || (r?.form ? 'Website' : r?.skip ? 'ignored' : 'Not yet sorted')]; }), callMessages: callMsgs, messages: (ghl.messages || []).length, conversations: (ghl.conversations || []).length, contacts: (ghl.contacts || []).length, opportunities: (ghl.opportunities || []).length, waitingSkipped: waiting.skipped },
     lsa, lsaWindsor: Object.fromEntries(Object.entries(lsaWin).map(([m, v]) => [m, +v.toFixed(2)])), lsaCharged: lsaLeads, cohorts, custCohorts, attribution: how, listings, rankings,
@@ -554,7 +560,7 @@ export function transform({ hcp, ghl, win, lsaSpend, today, notes = [], metaForm
     },
     techs, estStats, campaigns, sites, leadOutcomes, leadHeat, answering: config.answering_hours || [8, 20],
     lists: {
-      credited: credited.slice(0, 2500), leads: leadList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 3000), waiting: waitList.slice(0, 300),
+      metaForms: metaFormReach.list.slice(0, 1500), credited: credited.slice(0, 2500), leads: leadList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 3000), waiting: waitList.slice(0, 300),
       estimates: estList.slice(0, 300), unscheduled: unsched.slice(0, 300), missed: missList.sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 400),
       winback: winList.sort((a, b) => b.ltv - a.ltv).slice(0, 300), tuneDue: tuneDue.slice(0, 600), outcomes: outList.sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 1500),
     },

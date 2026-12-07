@@ -729,9 +729,16 @@ const LISTS = {
   channel(arg, rg) {
     const L = D.lists.leads.filter((x) => x.ch === arg && inR(x.d, rg)).map((x) => ({ ...x, kind: 'lead' }));
     const C = D.lists.credited.filter((x) => x.src === arg && inR(x.first, rg)).map((x) => ({ ...x, kind: 'cust' }));
-    return { title: arg, sub: `${rg.label}: ${L.length} ${L.length === 1 ? 'lead' : 'leads'} that came in, then ${C.length} new ${C.length === 1 ? 'customer' : 'customers'} whose first job was in this range. Booked means a Housecall Pro job exists; they count as a customer once a job is completed. A lead can become a customer in a later range, and a customer can come from a lead in an earlier one.`,
-      items: [...L, ...C], total: C.reduce((a, x) => a + x.rev, 0), unit: 'paid so far', count2: ['booked', L.filter((x) => x.b).length],
-      row: (x) => x.kind === 'lead' ? LISTS.leads(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag">Lead</span> ') : LISTS.credited(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag ok">Customer</span> ') };
+    const F = arg === 'Meta' ? (D.lists.metaForms || []).filter((x) => inR(x.d, rg)).map((x) => ({ ...x, kind: 'form' })) : [];
+    const pl = D.daily.platformLeads?.[arg] ? S(D.daily.platformLeads[arg], rg) : null;
+    const fIn = F.filter((x) => x.inHcp).length;
+    const parts = [];
+    if (pl != null) parts.push(`${arg} reported ${fmtN(pl)} ${pl === 1 ? 'lead' : 'leads'}${arg === 'Meta' ? ` (${fmtN(F.length)} form fills, listed first, ${fmtN(fIn)} of them found in Housecall Pro; the rest are calls, and Meta doesn't share who called)` : ` (${arg === 'LSA' ? 'Google' : 'Google Ads'} doesn't share who called or wrote)`}.`);
+    parts.push(`In Housecall Pro: ${fmtN(L.length)} ${L.length === 1 ? 'lead' : 'leads'} with this source, then ${fmtN(C.length)} new ${C.length === 1 ? 'customer' : 'customers'} whose first job was in this range.`);
+    return { title: arg, sub: `${rg.label}. ${parts.join(' ')} Booked means a Housecall Pro job exists; it becomes a customer once a job is completed.`,
+      items: [...F, ...L, ...C], total: C.reduce((a, x) => a + x.rev, 0), unit: 'paid so far', count2: ['booked', L.filter((x) => x.b).length],
+      row: (x) => x.kind === 'form' ? `<div class="di"><div class="nm">${esc(x.n)}</div><div class="vl"><span class="tag">Meta form</span> <span class="tag ${x.inHcp ? 'ok' : 'warn'}">${x.inHcp ? 'In Housecall Pro' : 'Not in Housecall Pro'}</span></div><div class="mt">Filled in ${fmtDate(x.d)}. ${esc(x.form || 'Lead form')}${x.ad ? `, ad: ${esc(x.ad)}` : ''}.</div>${links(x.h, null)}</div>`
+        : x.kind === 'lead' ? LISTS.leads(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag">Lead</span> ') : LISTS.credited(arg, rg).row(x).replace('<div class="vl">', '<div class="vl"><span class="tag ok">Customer</span> ') };
   },
   leads(arg, rg) {
     const items = D.lists.leads.filter((x) => inR(x.d, rg) && (!arg || x.ch === arg));
@@ -863,13 +870,14 @@ function section(title, html) {
 }
 function render() {
   const rg = range();
+  // each view gives [hero, body]; a folded-in second view only adds to the body, never to the hero
+  const one = (f) => (r) => splitHero(f(r));
   const map = {
-    pulse, jobs: jobsView, cust,
-    mkt: (r) => { const [t, x] = splitHero(mkt(r)); return t + x + section('Leads', leads(r)); },
-    google: (r) => { const [t, x] = splitHero(google(r)); return t + x + section('Website and search', web(r)); },
+    pulse: one(pulse), jobs: one(jobsView), cust: one(cust),
+    mkt: (r) => { const [t, x] = splitHero(mkt(r)); return [t, x + section('Leads', leads(r))]; },
+    google: (r) => { const [t, x] = splitHero(google(r)); return [t, x + section('Website and search', web(r))]; },
   };
-  const html = map[V](rg);
-  let [top, rest] = splitHero(html);
+  let [top, rest] = map[V](rg);
   // two-tone headline: first sentence white, the rest sky blue (as on the website)
   top = top.replace(/<h2 class="head">([\s\S]*?)<\/h2>/, (m, t) => { const i = t.search(/\.\s/); return `<h2 class="head">${i > 0 ? t.slice(0, i + 1) + '<span>' + t.slice(i + 2) + '</span>' : t}</h2>`; });
   $('#hero').innerHTML = `<p class="period">${esc(rg.label)}${rg.vs ? `, compared ${esc(rg.vs.replace(/^vs /, 'with '))}` : ''}</p>` + top;

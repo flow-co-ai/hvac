@@ -196,7 +196,7 @@ export async function pullWindsor(from, to) {
   }
   const sc = sites[(w.sites || [])[0]?.id]?.queries || [];
   // Meta lead forms (Page id, not the ad account). Meta keeps ~90 days; build.mjs saves hashed rows beyond that.
-  const metaForms = w.facebook_leads ? await safe('Meta lead forms', () => windsor('facebook_leads', w.facebook_leads, ['account_id', 'id', 'created_time', 'campaign', 'ad_name', 'form_name', 'email', 'phone_number'], addDays(to, -88), to)) : [];
+  const metaForms = w.facebook_leads ? await safe('Meta lead forms', () => windsor('facebook_leads', w.facebook_leads, ['account_id', 'id', 'created_time', 'campaign', 'ad_name', 'form_name', 'full_name', 'email', 'phone_number', 'phone'], addDays(to, -88), to)) : [];
   return { gads, meta, metaTotal, gbp, reviews, totals, sc, sites, metaForms };
 }
 export async function checkWindsor() {

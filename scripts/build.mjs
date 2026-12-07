@@ -33,8 +33,10 @@ if (process.env.FIXTURE) {
 // Meta lead forms: merge today's pull into data/meta-forms.json (hashed contacts only), committed back by the workflow.
 const { mergeFormCache } = await import('./metaforms.mjs');
 const metaForms = mergeFormCache(raw.win?.metaForms || raw.metaForms || [], today);
+// names from today's pull only (never stored in the repo); the page is encrypted, the cache holds no names
+const formNames = Object.fromEntries((raw.win?.metaForms || []).filter((r) => r.id && (r.full_name || r.name)).map((r) => [String(r.id), String(r.full_name || r.name).trim()]));
 if (raw.win) delete raw.win.metaForms; // raw rows hold phone numbers; never pass them on
-const data = transform({ ...raw, lsaSpend, today, notes, metaForms });
+const data = transform({ ...raw, lsaSpend, today, notes, metaForms, formNames });
 for (const c of data.checks || []) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ` (${c.detail})` : ''}`);
 for (const n of data.meta.notes) console.log('NOTE:', n);
 if (data.meta.missingLsa.length) console.log('NOTE: LSA spend missing for', data.meta.missingLsa.join(', '));

@@ -42,7 +42,8 @@ export function makeFixture(today) {
       if (rnd() < 0.3) hcpLeads.push({ id: 'lead_' + c.id, customer: { id: c.id }, created_at: iso(d), lead_source: hs });
       const attributionSource = src === 'HVAC Form for Websites' && rnd() < 0.5 ? { medium: 'form', gclid: 'Cj0fake' } : src === 'HVAC Form for Websites' ? { medium: 'form' } : {};
       contacts.push({ id: `ct_${c.id}`, firstName: c.first_name, lastName: c.last_name, dateAdded: iso(d), phone: '+1' + c.mobile_number, email: c.email, source: src, attributionSource, tags: ['tune up campaign', ...(src === 'Housecall Pro' ? ['hcp-synced'] : [])] });
-      if (src === 'Facebook' && rnd() < 0.8) metaForms.push({ id: 'f' + c.id, created_time: iso(d), campaign: 'Instant Form', ad_name: 'Furnace Ads-2', form_name: 'Furnace Form', phone_number: c.mobile_number });
+      if (src === 'Facebook' && rnd() < 0.8) metaForms.push({ id: 'f' + c.id, created_time: iso(d), campaign: 'Instant Form', ad_name: 'Furnace Ads-2', form_name: 'Furnace Form', full_name: `${c.first_name} ${c.last_name}`, phone_number: c.mobile_number });
+      if (src === 'Facebook' && rnd() < 0.6) metaForms.push({ id: 'g' + c.id, created_time: iso(d), campaign: 'Instant Form', ad_name: 'Furnace Ads-2', form_name: 'Furnace Form', full_name: `${pick(FN)} ${pick(LN)}`, phone_number: '312555' + String(1000 + Math.floor(rnd() * 8999)) });
       if (rnd() < 0.55) {
         const jd = addDays(d, Math.floor(rnd() * 6));
         if (jd <= today) {
