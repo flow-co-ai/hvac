@@ -14,6 +14,9 @@ Business dashboard for Quality HVAC by Fibid. No health data, so the GitHub Acti
 
 The first step of every run (`scripts/check.mjs`) prints OK or FAIL for each connection. 401 = key invalid, 403 = valid key missing permission/plan, 404 = wrong ID.
 
+## Work done tab
+Built the same way as the Al Manakeesh dashboard. Each run reads the team's Monday updates on the Quality HVAC items (`config.json → monday`) and the WhatsApp exports in the shared Drive folder (`config.json → drive`), and Claude writes new, client-safe one-line entries into `data/worklog.json`, which the bot commits back. Entries are never rewritten. To hide one, set `"hide": true` on it; to fix wording, edit its `text`. Secrets: `MONDAY_API_TOKEN`, `GOOGLE_SERVICE_ACCOUNT_JSON` (Viewer on the Drive folder), `ANTHROPIC_API_KEY`.
+
 ## How each number is computed
 - **Revenue / jobs / average job**: Housecall Pro jobs with a completed status, dated by completion, `total_amount` (cents). Cancelled jobs excluded. Lessen property-management work is not in the pilot.
 - **Job type**: regex on job type, description, tags and line items (`config.json → job_types`).

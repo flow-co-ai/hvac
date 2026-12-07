@@ -40,6 +40,26 @@ button{font:inherit;color:inherit}
 .rf{margin-top:auto;padding:0 12px;line-height:1.35}
 .rf b{display:block;font-size:13px;font-weight:600;color:#e8f0f7}.rf small{font-size:12px;color:#7f93aa}
 .mainc{min-width:0}
+.rf small{display:block}.rf .prep{margin-top:6px;font-size:11px;letter-spacing:.02em;color:#5f738a}
+/* work log: a stitched timeline (as on the Al Manakeesh dashboard) */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.filters button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 13px;font-size:13px;color:var(--muted);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:600}
+.wl{list-style:none;margin:0;padding:0;position:relative}
+.wl::before{content:"";position:absolute;left:97px;top:10px;bottom:10px;border-left:2px dashed #b9dcf2}
+.wl li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:40px;padding:14px 0;position:relative}
+.wl li::before{content:"";position:absolute;left:93px;top:20px;width:10px;height:10px;transform:rotate(45deg);background:var(--sky);box-shadow:0 0 0 4px var(--card)}
+.wl li.sched::before{background:var(--card);border:2px solid var(--flame)}
+.wl .when{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px;text-align:right}
+.wl .what{font-size:15px;max-width:76ch}
+.wtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.wtag{font-size:11.5px;border-radius:7px;padding:2px 8px;background:var(--paper);color:var(--muted)}
+.wtag.cat{background:var(--sky-soft);color:var(--sky-d);font-weight:600}
+.wtag.sched{background:var(--flame-soft);color:#b4520f;font-weight:600}
+.mhead{font-family:var(--disp);font-size:16px;font-weight:600;color:var(--ink);margin:22px 0 2px}
+.mhead:first-of-type{margin-top:8px}
+@media (max-width:560px){.wl::before{left:69px}.wl li{grid-template-columns:54px minmax(0,1fr);gap:30px}.wl li::before{left:65px}}
+
 .topbar{background:var(--navy);position:sticky;top:0;z-index:5;border-bottom:1px solid #1c2c40}
 .topbar .wrap{display:flex;justify-content:flex-end;padding-top:12px;padding-bottom:12px}
 .topbar .ranges{background:#13233a;border-color:#22364f}.topbar .ranges button{color:#9fb3c8}
@@ -200,8 +220,9 @@ body.dr #scrim{opacity:1;pointer-events:auto}body.dr #drawer{transform:none}body
     <button data-v="mkt"><b>Marketing</b><small>Ads, leads and return</small></button>
     <button data-v="google"><b>Google &amp; website</b><small>Listings, reviews, search</small></button>
     <button data-v="cust"><b>Customers</b><small>Repeat work, win-back</small></button>
+    <button data-v="work"><b>Work done</b><small>What Flow is doing</small></button>
   </nav>
-  <div class="rf"><b>Business report</b><small id="asof"></small></div>
+  <div class="rf"><b>Business report</b><small id="asof"></small><small class="prep">Prepared by Flow Company</small></div>
 </aside>
 <div class="mainc">
   <div class="topbar"><div class="wrap">
@@ -219,6 +240,7 @@ body.dr #scrim{opacity:1;pointer-events:auto}body.dr #drawer{transform:none}body
     <section class="view" id="v-mkt"></section>
     <section class="view" id="v-google"></section>
     <section class="view" id="v-cust"></section>
+    <section class="view" id="v-work"></section>
   </main>
   <footer class="wrap" id="foot"></footer>
 </div>
@@ -672,6 +694,39 @@ function google(rg) {
 `;
 }
 
+// ---------- work done ----------
+const WCATL = { ads: 'Ads', google_profile: 'Google profiles', website: 'Website', crm: 'Texting & automations', creative: 'Creative', reporting: 'Reports', request: 'Your requests' };
+let WCAT = 'all';
+function work(rg) {
+  const a = D.days[rg.i0], b = D.days[rg.i1];
+  const all = (D.work || []).filter((e) => e.date >= a && e.date <= b);
+  const list = all.filter((e) => WCAT === 'all' || e.cat === WCAT).sort((x, y) => (x.date < y.date ? 1 : -1));
+  const done = all.filter((e) => e.status === 'done').length, sched = all.filter((e) => e.status === 'scheduled').length, prog = all.filter((e) => e.status === 'in_progress').length, req = all.filter((e) => e.cat === 'request').length;
+  const cats = Object.keys(WCATL).filter((c) => all.some((e) => e.cat === c));
+  const top = Object.entries(all.reduce((o, e) => ((o[e.cat] = (o[e.cat] || 0) + 1), o), {})).sort((x, y) => y[1] - x[1])[0];
+  const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const when = (e) => e.approx ? MONL[+e.date.slice(5, 7) - 1].slice(0, 3) + ' ' + e.date.slice(0, 4) : fmtDate(e.date);
+  let last = '', body = '';
+  for (const e of list) {
+    const m = e.date.slice(0, 7);
+    if (m !== last) { body += `${last ? '</ul>' : ''}<div class="mhead">${MONL[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}</div><ul class="wl">`; last = m; }
+    body += `<li class="${e.status === 'done' ? '' : 'sched'}"><span class="when">${esc(when(e))}</span><div class="what">${esc(e.text)}<div class="wtags"><span class="wtag cat">${WCATL[e.cat] || 'Work'}</span>${e.status === 'scheduled' ? '<span class="wtag sched">Scheduled</span>' : e.status === 'in_progress' ? '<span class="wtag sched">Under way</span>' : ''}</div></div></li>`;
+  }
+  if (last) body += '</ul>';
+  return `<h2 class="head">${fmtN(done)} ${done === 1 ? 'piece' : 'pieces'} of work done ${esc(rg.short)}.</h2>
+  <ul class="brief">
+    <li>Each line is something Flow Company finished, scheduled or has under way for the business, taken from the team's task board and the shared chats.</li>
+    ${top ? `<li>Most of the work ${esc(rg.short)} was on ${esc((WCATL[top[0]] || 'other work').toLowerCase())}.</li>` : ''}
+  </ul>
+  <div class="stats">
+    ${stat('Done', fmtN(done), '', null)}${stat('Scheduled', fmtN(sched), '', null)}${stat('Under way', fmtN(prog), '', null)}${stat('Your requests delivered', fmtN(req), '', null)}${stat('All logged', fmtN(all.length), esc(rg.label), null)}
+  </div>
+  <div class="grid"><div class="panel s12">
+    <div class="filters"><button data-wcat="all" aria-pressed="${WCAT === 'all'}">Everything</button>${cats.map((c) => `<button data-wcat="${c}" aria-pressed="${WCAT === c}">${WCATL[c]}</button>`).join('')}</div>
+    ${body || `<p class="sub">Nothing logged for these dates${WCAT === 'all' ? '' : ' in this category'}. Try a longer range.</p>`}
+  </div></div>`;
+}
+
 function cust(rg) {
   const s = D.snapshot, c = s.customers, pt = s.pullThrough;
   const nc = S(D.daily.newCustomers, rg), ncP = S(D.daily.newCustomers, rg, true);
@@ -873,7 +928,7 @@ function render() {
   // each view gives [hero, body]; a folded-in second view only adds to the body, never to the hero
   const one = (f) => (r) => splitHero(f(r));
   const map = {
-    pulse: one(pulse), jobs: one(jobsView), cust: one(cust),
+    pulse: one(pulse), jobs: one(jobsView), cust: one(cust), work: one(work),
     mkt: (r) => { const [t, x] = splitHero(mkt(r)); return [t, x + section('Leads', leads(r))]; },
     google: (r) => { const [t, x] = splitHero(google(r)); return [t, x + section('Website and search', web(r))]; },
   };
@@ -885,6 +940,7 @@ function render() {
   const b = $('#rkMore'); if (b) b.onclick = () => { showAll = !showAll; render(); };
   const b2 = $('#rkMore2'); if (b2) b2.onclick = () => { showAllRk = !showAllRk; render(); };
   document.querySelectorAll('[data-site]').forEach((x) => x.onclick = () => { siteIx = +x.dataset.site; render(); });
+  document.querySelectorAll('[data-wcat]').forEach((x) => x.onclick = () => { WCAT = x.dataset.wcat; render(); });
 }
 function start() {
   $('#gate').style.display = 'none';

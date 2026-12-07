@@ -111,3 +111,11 @@ function job(c, t, day, today) {
     assigned_employees: [pick([{ first_name: 'Nick', last_name: 'R' }, { first_name: 'Juan', last_name: 'M' }, { first_name: 'Gene', last_name: 'T' }, { first_name: 'Arnie', last_name: 'K' }, { first_name: 'Miguel', last_name: 'S' }])],
   };
 }
+
+// made-up work log entries for previews
+export function workFixture(today) {
+  const W = [['ads', 'Paused the AC keywords and launched a heating-only Google Ads campaign with five ad groups.'], ['google_profile', 'Set up review requests that send each customer to the right Google profile by service zip code.'], ['website', 'Built the new Fibid website with service pages for furnace repair, replacement and tune-ups.'], ['crm', 'Connected Housecall Pro jobs to the texting system so customers get a review request two hours after the job.'], ['creative', 'Delivered three furnace ads: an emergency heat static, a replacement static and a kinetic video.'], ['request', 'Requested Dec 2, delivered Dec 2: swapped the stock furnace photo for an American Standard unit.'], ['reporting', 'Published the monthly business report with results by channel.']];
+  const out = []; let d = new Date(today + 'T12:00:00Z');
+  for (let i = 0; i < 28; i++) { d = new Date(d - (2 + (i % 4)) * 864e5); const [cat, text] = W[i % W.length]; out.push({ id: 'fx' + i, date: d.toISOString().slice(0, 10), cat, status: i === 0 ? 'scheduled' : i === 1 ? 'in_progress' : 'done', text, approx: 0 }); }
+  return out;
+}

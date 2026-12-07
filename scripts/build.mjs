@@ -37,6 +37,25 @@ const metaForms = mergeFormCache(raw.win?.metaForms || raw.metaForms || [], toda
 const formNames = Object.fromEntries((raw.win?.metaForms || []).filter((r) => r.id && (r.full_name || r.name)).map((r) => [String(r.id), String(r.full_name || r.name).trim()]));
 if (raw.win) delete raw.win.metaForms; // raw rows hold phone numbers; never pass them on
 const data = transform({ ...raw, lsaSpend, today, notes, metaForms, formNames });
+// Work done: the team's Monday notes and the WhatsApp chats, written up as short client-facing entries
+{
+  const wl = path.join(ROOT, 'data/worklog.json');
+  if (process.env.FIXTURE) { const { workFixture } = await import('./fixture.mjs'); data.work = workFixture(today); }
+  else {
+    const Monday = await import('./work/monday.mjs'), Drive = await import('./work/drive.mjs'), Worklog = await import('./work/worklog.mjs');
+    const safe = async (label, fn) => { try { return await fn(); } catch (e) { data.meta.notes.push(`${label}: ${e.message.slice(0, 200)}`); return null; } };
+    const mondayUpdates = await safe('Monday', () => Monday.updates(config));
+    if (mondayUpdates === null && !process.env.MONDAY_API_TOKEN) data.meta.notes.push('Monday: MONDAY_API_TOKEN is missing, so task notes are not read.');
+    const drive = await safe('WhatsApp export (Google Drive)', () => Drive.chats(config));
+    let messages = [];
+    if (drive) {
+      for (const f of drive.files) messages = messages.concat(Drive.parseChat(f.text, f.kind, config.drive.client_senders));
+      if (drive.missing.length) data.meta.notes.push(`Chat export: could not find ${drive.missing.join(', ')} in the Drive folder. Check it is shared with ${drive.email}.`);
+    } else if (!process.env.GOOGLE_SERVICE_ACCOUNT_JSON) data.meta.notes.push('Chat export: GOOGLE_SERVICE_ACCOUNT_JSON is missing, so the chats are not read.');
+    data.work = (await safe('Work log', () => Worklog.refresh(config, mondayUpdates, messages, data.meta.notes)))
+      || ((() => { try { return JSON.parse(fs.readFileSync(wl, 'utf8')).entries.filter((e) => !e.hide); } catch { return []; } })());
+  }
+}
 for (const c of data.checks || []) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ` (${c.detail})` : ''}`);
 for (const n of data.meta.notes) console.log('NOTE:', n);
 if (data.meta.missingLsa.length) console.log('NOTE: LSA spend missing for', data.meta.missingLsa.join(', '));

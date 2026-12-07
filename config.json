@@ -252,5 +252,50 @@
     "Darwin homes": "Property management",
     "Darwin Homes": "Property management"
   },
-  "hcp_import_threshold": 40
+  "hcp_import_threshold": 40,
+  "monday": {
+    "_note": "Team updates on the Quality HVAC items of these boards (Web + SEO, Ads, CRM). Only updates written by the team (team_regex) are read; manager instructions are skipped.",
+    "boards": [
+      18099807701,
+      18405754310,
+      18418241405
+    ],
+    "group_regex": "quality hvac|fibid|hvac",
+    "team_regex": "hamza|hamdan|ahmed|ali shaheer|khurram|munib|muneeb|hashir|zayan|taher|ads team"
+  },
+  "drive": {
+    "_note": "WhatsApp chat exports in the shared Drive folder, read with the Google service account (Viewer on the folder). client_senders are the client's ids in the client chat.",
+    "folder_id": "1FF5BDtopBctmerRKbezhD8JFHxlqxJnD",
+    "files": [
+      {
+        "name": "HVAC Marketing.txt",
+        "kind": "client"
+      },
+      {
+        "name": "Web & SEO | Flowco.txt",
+        "kind": "team"
+      },
+      {
+        "name": "Paid Ads | Flowco.txt",
+        "kind": "team"
+      },
+      {
+        "name": "GHL Dev | Flowco.txt",
+        "kind": "team"
+      },
+      {
+        "name": "Video | Flowco.txt",
+        "kind": "team"
+      }
+    ],
+    "client_senders": [
+      "276368361283776"
+    ]
+  },
+  "worklog": {
+    "_note": "Work log written by Claude from new notes (needs ANTHROPIC_API_KEY). start = how far back the first runs read; per_run caps notes per run while catching up.",
+    "start": "2026-04-01T00:00:00Z",
+    "per_run": 200,
+    "exclude_match": "manakeesh|maadi|full smile|dental|medstation|billydoe|billy doe|senior insurance|steel group|justice consumer|jcl|liferun|cotton collections|bright guys|summit bags"
+  }
 }
