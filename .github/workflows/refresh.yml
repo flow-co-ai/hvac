@@ -46,11 +46,24 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
-      - name: Deploy to Netlify
-        run: npx --yes netlify-cli@17 deploy --prod --dir=public --message "refresh ${{ github.run_number }}"
+      - name: Publish fresh data (no deploy, so no Netlify deploy credits)
+        id: publish
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          npm install --no-audit --no-fund --loglevel=error
+          node scripts/publish-data.mjs
+
+      - name: Deploy the page (only when the page itself changed)
+        if: steps.publish.outputs.deploy == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          rm -f public/data.json public/data.enc.json
+          npx --yes netlify-cli@17 deploy --prod --dir=public --functions=netlify/functions --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "page update $(date -u +%F-%H%M)"
+          node scripts/publish-data.mjs --mark-deployed
 
       - name: Save history (Meta forms, work log)
         if: always()
